@@ -29,12 +29,12 @@
         /* Match Game CSS */
         .match-node { position: relative; border: 2px solid #e2e8f0; padding: 1rem; border-radius: 1rem; cursor: pointer; transition: all 0.2s; background: white; font-weight: bold; font-size: 1.25rem; user-select: none; }
         .match-node:active { transform: scale(0.98); }
-        .match-node.selected { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2); }
+        .match-node.selected { border-color: #6366f1; box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.2); z-index: 20; }
         .match-node.correct { border-color: #10B981; background-color: #ecfdf5; color: #047857; }
         .match-node.wrong { border-color: #EF4444; background-color: #fef2f2; color: #b91c1c; }
         
         /* Connection Dots */
-        .conn-dot { position: absolute; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; background-color: #cbd5e1; border-radius: 50%; border: 3px solid white; z-index: 10; pointer-events: none; transition: background-color 0.2s;}
+        .conn-dot { position: absolute; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; background-color: #cbd5e1; border-radius: 50%; border: 3px solid white; pointer-events: none; transition: background-color 0.2s;}
         .match-node.selected .conn-dot { background-color: #6366f1; }
         .right-col .conn-dot { left: -8px; }
         .left-col .conn-dot { right: -8px; }
@@ -49,6 +49,10 @@
 
         /* Sidebar active state */
         .folder-active { background-color: #eff6ff; border-right: 4px solid #3b82f6; }
+
+        /* Stars Animation */
+        .star-anim { opacity: 0; transform: scale(0.5) rotate(-30deg); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .star-anim.show { opacity: 1; transform: scale(1) rotate(0deg); }
     </style>
 </head>
 <body class="min-h-screen p-2 md:p-6 flex flex-col items-center text-gray-800">
@@ -94,6 +98,17 @@
                     <h2 class="font-bold text-lg"><i class="fas fa-folder-open ml-2"></i> כרטיסיות</h2>
                     <button onclick="window.showView('view-selection')" class="text-white hover:text-blue-200" title="יציאה"><i class="fas fa-sign-out-alt"></i></button>
                 </div>
+
+                <!-- ניהול כוכבים של אמה למנהל -->
+                <div class="bg-yellow-50 p-3 border-b border-yellow-200 flex justify-between items-center">
+                    <div class="font-bold text-yellow-700 text-sm">
+                        <i class="fas fa-star text-yellow-500"></i> כוכבים לאמה: <span id="admin-emma-stars">0</span>
+                    </div>
+                    <div class="flex gap-1">
+                        <button onclick="window.adminChangeStars(1)" class="bg-yellow-400 text-white w-6 h-6 rounded flex items-center justify-center hover:bg-yellow-500"><i class="fas fa-plus text-xs"></i></button>
+                        <button onclick="window.adminChangeStars(-1)" class="bg-red-400 text-white w-6 h-6 rounded flex items-center justify-center hover:bg-red-500"><i class="fas fa-minus text-xs"></i></button>
+                    </div>
+                </div>
                 
                 <div class="p-4 border-b">
                     <div class="flex gap-2">
@@ -117,7 +132,6 @@
                 </div>
 
                 <div id="tab-content-area" class="hidden flex-1 flex flex-col">
-                    <!-- כותרת הכרטיסייה וניווט פנימי -->
                     <div class="bg-white p-4 border-b flex flex-col sm:flex-row justify-between items-center gap-4 shadow-sm z-10 relative">
                         <h2 id="current-tab-title" class="text-2xl font-black text-gray-800">שם כרטיסייה</h2>
                         <div class="flex bg-gray-100 p-1 rounded-xl">
@@ -170,7 +184,6 @@
                                     <div>
                                         <label class="block text-sm font-bold text-gray-700 mb-1">התשובה באנגלית (לחץ על המילים למטה):</label>
                                         <div id="sentence-builder-box" class="min-h-[60px] p-4 border-2 border-dashed border-purple-300 rounded-xl bg-white text-left flex flex-wrap items-center gap-0 cursor-text text-xl" tabindex="0">
-                                            <!-- Tokens here -->
                                         </div>
                                         
                                         <div class="mt-3 p-3 bg-white border rounded-xl shadow-sm">
@@ -201,35 +214,43 @@
         </div>
 
         <!-- דאשבורד אמה -->
-        <div id="view-emma-dash" class="hidden space-y-6 max-w-4xl mx-auto">
+        <div id="view-emma-dash" class="hidden space-y-6 max-w-4xl mx-auto w-full">
             <div class="glass-panel p-6 text-center relative overflow-hidden">
                 <div class="absolute -top-10 -right-10 text-pink-100 opacity-50"><i class="fas fa-star text-9xl"></i></div>
                 <div class="absolute -bottom-10 -left-10 text-pink-100 opacity-50"><i class="fas fa-heart text-9xl"></i></div>
                 
                 <button onclick="window.showView('view-selection')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition z-10"><i class="fas fa-arrow-right"></i> חזרה</button>
                 
-                <h2 class="text-3xl md:text-4xl font-black text-pink-500 mb-6 relative z-10">היי אמה! מה בא לך לעשות?</h2>
+                <!-- Emma's Stars Display -->
+                <div class="absolute top-4 left-4 bg-yellow-100 text-yellow-600 px-4 py-2 rounded-full font-black text-xl shadow-sm z-10 border-2 border-yellow-300 flex items-center gap-2">
+                    <span id="emma-dash-stars">0</span> <i class="fas fa-star text-yellow-500"></i>
+                </div>
+
+                <h2 class="text-3xl md:text-4xl font-black text-pink-500 mb-6 mt-10 relative z-10">היי אמה! מה בא לך לעשות?</h2>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10 mb-6">
                     <div class="bg-white p-4 rounded-2xl border-2 border-pink-100 shadow-sm flex flex-col gap-2">
                         <h3 class="font-bold text-gray-500 text-sm">תרגול כתיבה:</h3>
-                        <button onclick="window.startTypingPractice('words')" class="bg-blue-400 text-white py-4 rounded-xl font-bold text-xl shadow hover:scale-105 transition flex items-center justify-center gap-2">
-                            <i class="fas fa-keyboard"></i> כתיבת מילים
+                        <button onclick="window.startTypingPractice('words')" class="bg-blue-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-keyboard"></i> מילים
                         </button>
-                        <button onclick="window.startTypingPractice('sentences')" class="bg-purple-400 text-white py-4 rounded-xl font-bold text-xl shadow hover:scale-105 transition flex items-center justify-center gap-2">
-                            <i class="fas fa-keyboard"></i> כתיבת משפטים
+                        <button onclick="window.startTypingPractice('sentences')" class="bg-purple-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-keyboard"></i> משפטים
+                        </button>
+                        <button onclick="window.startTypingPractice('mixed')" class="bg-indigo-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                            <i class="fas fa-random"></i> מילים + משפטים
                         </button>
                     </div>
 
                     <div class="bg-white p-4 rounded-2xl border-2 border-pink-100 shadow-sm flex flex-col gap-2">
                         <h3 class="font-bold text-gray-500 text-sm">משחק מתיחת קווים:</h3>
-                        <button onclick="window.startMatchGame('words')" class="bg-emerald-400 text-white py-2 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                        <button onclick="window.startMatchGame('words')" class="bg-emerald-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-project-diagram"></i> מילים
                         </button>
-                        <button onclick="window.startMatchGame('sentences')" class="bg-teal-400 text-white py-2 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                        <button onclick="window.startMatchGame('sentences')" class="bg-teal-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-project-diagram"></i> משפטים
                         </button>
-                        <button onclick="window.startMatchGame('mixed')" class="bg-cyan-500 text-white py-2 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                        <button onclick="window.startMatchGame('mixed')" class="bg-cyan-500 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-random"></i> מילים + משפטים
                         </button>
                     </div>
@@ -238,9 +259,7 @@
             
             <div class="glass-panel p-6">
                 <h3 class="font-bold text-gray-500 mb-4 text-center text-lg">המילים והמשפטים הפעילים שלך:</h3>
-                <div id="emma-active-list" class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <!-- Emma's active items will appear here -->
-                </div>
+                <div id="emma-active-list" class="grid grid-cols-2 md:grid-cols-4 gap-4"></div>
                 <div id="emma-empty-msg" class="text-center text-gray-400 py-8 hidden">
                     <i class="fas fa-box-open text-4xl mb-2"></i><br>
                     עדיין אין מילים או משפטים פתוחים. גיא צריך להפעיל כרטיסיות.
@@ -249,45 +268,71 @@
         </div>
 
         <!-- תרגול כתיבה -->
-        <div id="view-typing-practice" class="glass-panel p-6 md:p-10 text-center hidden max-w-2xl mx-auto">
-            <button onclick="window.showView('view-emma-dash')" class="text-gray-400 block mb-6 hover:text-gray-600 transition font-bold"><i class="fas fa-arrow-right"></i> חזרה לתפריט</button>
+        <div id="view-typing-practice" class="glass-panel p-6 md:p-10 text-center hidden w-full max-w-2xl mx-auto">
+            <button onclick="window.exitPracticeAndShowStars()" class="text-gray-400 block mb-6 hover:text-gray-600 transition font-bold"><i class="fas fa-arrow-right"></i> סיים תרגול (קבלת כוכבים)</button>
             <div id="practice-content">
                 <div class="mb-4 inline-block px-4 py-1 rounded-full bg-pink-100 text-sm font-bold text-pink-600 border border-pink-200 shadow-sm" id="practice-type-label"></div>
                 <h2 id="practice-q" class="text-3xl md:text-5xl font-black mb-8 text-gray-800 leading-tight">...</h2>
                 <input type="text" id="practice-input" dir="ltr" autocomplete="off" class="w-full p-4 md:p-6 border-4 border-gray-100 rounded-2xl text-center text-2xl md:text-3xl mb-6 focus:outline-none focus:border-pink-400 transition text-gray-800 font-bold" placeholder="כתבי כאן באנגלית...">
-                <button onclick="window.checkTypingAnswer()" class="w-full bg-green-500 text-white py-5 rounded-2xl font-black text-2xl shadow-lg active:scale-95 transition hover:bg-green-600">בדקי תשובה!</button>
+                <button onclick="window.checkTypingAnswer()" id="btn-check-typing" class="w-full bg-green-500 text-white py-5 rounded-2xl font-black text-2xl shadow-lg active:scale-95 transition hover:bg-green-600">בדקי תשובה!</button>
+            </div>
+            <div class="mt-4 text-sm font-bold text-gray-400 flex justify-between">
+                <span>תשובות נכונות: <span id="typing-correct-count" class="text-green-500">0</span></span>
+                <span>סה"כ שאלות: <span id="typing-total-count">0</span></span>
             </div>
         </div>
 
         <!-- תרגול מתיחת קווים -->
-        <div id="view-match-game" class="glass-panel p-4 md:p-8 hidden max-w-5xl mx-auto relative min-h-[70vh] flex flex-col">
-            <div class="flex justify-between items-center mb-6">
-                <button onclick="window.showView('view-emma-dash')" class="text-gray-400 hover:text-gray-600 transition font-bold"><i class="fas fa-arrow-right"></i> חזרה לחלון הראשי</button>
-                <div class="text-xl font-black text-pink-500" id="match-game-title">מתיחת קווים</div>
-                <button onclick="window.checkMatchGame()" class="bg-green-500 text-white px-6 py-2 rounded-xl font-bold shadow hover:bg-green-600 transition">בדיקה <i class="fas fa-check"></i></button>
+        <div id="view-match-game" class="glass-panel p-4 md:p-8 hidden w-full max-w-5xl mx-auto flex flex-col h-[85vh]">
+            <div class="flex justify-between items-center mb-4 shrink-0">
+                <button onclick="window.exitMatchGameAndShowStars()" class="text-gray-400 hover:text-gray-600 transition font-bold text-sm md:text-base"><i class="fas fa-arrow-right"></i> סיום (קבלת כוכבים)</button>
+                <div class="text-lg md:text-2xl font-black text-pink-500 text-center" id="match-game-title">מתיחת קווים</div>
+                <button onclick="window.checkMatchGame()" id="btn-check-match" class="bg-green-500 text-white px-4 py-2 md:px-6 rounded-xl font-bold shadow hover:bg-green-600 transition active:scale-95">בדיקה <i class="fas fa-check"></i></button>
             </div>
 
-            <p class="text-center text-gray-500 font-bold mb-6">מתחי קו בין העברית (מימין) לאנגלית (משמאל)</p>
+            <p class="text-center text-gray-500 font-bold mb-4 shrink-0 text-sm md:text-base">מתחי קו בין העברית והאנגלית (אפשר מכל צד)</p>
 
-            <div id="match-game-board" class="relative flex-1 flex justify-between max-w-4xl mx-auto w-full select-none">
-                <!-- קנבס הקווים שמעל הכל -->
-                <svg id="lines-svg" class="absolute inset-0 w-full h-full pointer-events-none z-0"></svg>
-                
-                <!-- טור ימין: עברית -->
-                <div id="match-right-col" class="right-col flex flex-col justify-around gap-4 w-5/12 z-10"></div>
-                
-                <!-- טור שמאל: אנגלית -->
-                <div id="match-left-col" class="left-col flex flex-col justify-around gap-4 w-5/12 z-10" dir="ltr"></div>
+            <div class="relative flex-1 w-full overflow-y-auto border-t border-b border-gray-100 bg-gray-50/50 rounded-xl shadow-inner p-4" id="match-scroll-container">
+                <div id="match-game-board" class="relative flex justify-between max-w-4xl mx-auto w-full select-none min-h-full">
+                    <svg id="lines-svg" class="absolute top-0 left-0 w-full pointer-events-none z-10 overflow-visible"></svg>
+                    
+                    <!-- טור ימין: עברית -->
+                    <div id="match-right-col" class="right-col flex flex-col gap-6 w-5/12 z-20 pb-10"></div>
+                    
+                    <!-- טור שמאל: אנגלית -->
+                    <div id="match-left-col" class="left-col flex flex-col gap-6 w-5/12 z-20 pb-10" dir="ltr"></div>
+                </div>
             </div>
+            
+            <div class="mt-4 text-sm font-bold text-gray-400 flex justify-between shrink-0 px-4">
+                <span>תשובות נכונות: <span id="match-correct-count" class="text-green-500">0</span></span>
+                <span>סה"כ חיבורים שנבדקו: <span id="match-total-count">0</span></span>
+            </div>
+        </div>
+
+        <!-- מסך כוכבים (סיום אימון) -->
+        <div id="view-stars-modal" class="hidden fixed inset-0 bg-white/95 backdrop-blur-sm z-[2000] flex flex-col items-center justify-center text-center p-6">
+            <h2 class="text-4xl md:text-6xl font-black text-pink-500 mb-8 drop-shadow">כל הכבוד אמה!</h2>
+            
+            <div class="flex gap-4 justify-center mb-8 h-32" id="stars-display-container">
+                <i class="fas fa-star text-6xl text-gray-200 star-anim" id="star-1"></i>
+                <i class="fas fa-star text-8xl text-gray-200 star-anim relative -top-4" id="star-2"></i>
+                <i class="fas fa-star text-6xl text-gray-200 star-anim" id="star-3"></i>
+            </div>
+            
+            <p class="text-2xl font-bold text-gray-700 mb-2" id="stars-message">בודק תוצאות...</p>
+            <p class="text-lg text-gray-500 mb-10 font-bold" dir="ltr"><span id="stars-correct-num">0</span> / <span id="stars-total-num">0</span> Correct</p>
+
+            <button onclick="window.closeStarsModal()" class="bg-blue-500 text-white px-10 py-4 rounded-2xl font-bold text-2xl shadow-xl hover:bg-blue-600 transition hover:scale-105">חזרה לתפריט</button>
         </div>
 
     </div>
 
-    <!-- Firebase SDK -->
+    <!-- Firebase SDK & Logic -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-app.js";
         import { getAuth, signInAnonymously, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-auth.js";
-        import { getDatabase, ref, onValue, set, remove, get } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
+        import { getDatabase, ref, onValue, set, remove } from "https://www.gstatic.com/firebasejs/10.8.1/firebase-database.js";
 
         const firebaseConfig = {
             apiKey: "AIzaSyAkJu6Rzjfhk6EUW1288j4PYxkX-a7XCK8",
@@ -304,26 +349,64 @@
         const auth = getAuth(app);
         const db = getDatabase(app);
 
-        // Global State
+        // --- GLOBAL STATE ---
         window.emmaTabs = {};
         window.emmaWords = {};
         window.emmaSentences = {};
+        window.emmaTotalStars = 0;
         
-        // Guy's State
+        // --- ADMIN STATE ---
         let activeAdminTabId = null;
         let editingWordId = null;
         let editingSentenceId = null;
         let currentSentenceBuilder = [];
         
-        // Emma's Practice State
+        // --- PRACTICE SESSION (SRS & Stars) ---
         let typingPracticeMode = null;
         let currentQuestionObj = null;
+        let practiceQueue = [];
+        let sessionStats = { correct: 0, total: 0 };
+        let isCheckingAction = false;
         
-        // Match Game State
-        let matchConnections = []; // Array of { rightId, leftId }
-        let currentDrawing = null; // { startRightId, currentX, currentY }
+        // --- MATCH GAME STATE ---
+        let matchConnections = [];
+        let currentDrawing = null; 
         let svgElement = document.getElementById('lines-svg');
+        let matchBoardContainer = document.getElementById('match-scroll-container');
 
+        // --- AUDIO ENGINE ---
+        let audioCtx = null;
+        function initAudio() {
+            if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+        }
+
+        function playTone(freq, type, duration) {
+            if (!audioCtx) return;
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playCorrectSound() {
+            initAudio();
+            playTone(523.25, 'sine', 0.1); // C5
+            setTimeout(() => playTone(659.25, 'sine', 0.2), 100); // E5
+        }
+
+        function playWrongSound() {
+            initAudio();
+            playTone(200, 'triangle', 0.3); // Low tone
+        }
+
+        // --- FIREBASE LISTENERS ---
         const connectionStatus = document.getElementById('connection-status');
         
         signInAnonymously(auth).catch(() => showToast("שגיאת התחברות לשרת", "bg-red-500"));
@@ -333,35 +416,33 @@
                 connectionStatus.className = 'status-online shadow-md';
                 connectionStatus.innerHTML = '<i class="fas fa-check-circle"></i> מחובר (אמה)';
                 
-                // Fetch Tabs
-                onValue(ref(db, 'emma_tabs'), (snapshot) => {
-                    window.emmaTabs = snapshot.val() || {};
-                    renderGuyTabs();
-                    renderEmmaDash();
+                onValue(ref(db, 'emma_tabs'), (snapshot) => { 
+                    window.emmaTabs = snapshot.val() || {}; 
+                    renderGuyTabs(); 
+                    renderEmmaDash(); 
                 });
-
-                // Fetch Words
-                onValue(ref(db, 'emma_words'), (snapshot) => {
-                    window.emmaWords = snapshot.val() || {};
-                    if (activeAdminTabId) {
-                        renderGuyWords();
-                        renderBuilderVocab();
-                    }
-                    renderEmmaDash();
+                
+                onValue(ref(db, 'emma_words'), (snapshot) => { 
+                    window.emmaWords = snapshot.val() || {}; 
+                    if (activeAdminTabId) { renderGuyWords(); renderBuilderVocab(); } 
+                    renderEmmaDash(); 
                 });
-
-                // Fetch Sentences
-                onValue(ref(db, 'emma_sentences'), (snapshot) => {
-                    window.emmaSentences = snapshot.val() || {};
-                    if (activeAdminTabId) {
-                        renderGuySentences();
-                    }
-                    renderEmmaDash();
+                
+                onValue(ref(db, 'emma_sentences'), (snapshot) => { 
+                    window.emmaSentences = snapshot.val() || {}; 
+                    if (activeAdminTabId) { renderGuySentences(); } 
+                    renderEmmaDash(); 
+                });
+                
+                onValue(ref(db, 'emma_stats/stars'), (snapshot) => {
+                    window.emmaTotalStars = snapshot.val() || 0;
+                    document.getElementById('emma-dash-stars').innerText = window.emmaTotalStars;
+                    document.getElementById('admin-emma-stars').innerText = window.emmaTotalStars;
                 });
             }
         });
 
-        // Utils
+        // --- UTILITIES ---
         function removeNikudAndPunctuation(text) {
             return text ? text.replace(/[\u0591-\u05C7]/g, "").replace(/[^\w\sא-ת]/g, '').toLowerCase().replace(/\s+/g, ' ').trim() : "";
         }
@@ -387,384 +468,198 @@
             return array;
         }
 
-        // Navigation
         window.showView = (id) => {
-            const views = ['view-selection', 'view-guy-login', 'view-guy-dash', 'view-emma-dash', 'view-typing-practice', 'view-match-game'];
+            const views = ['view-selection', 'view-guy-login', 'view-guy-dash', 'view-emma-dash', 'view-typing-practice', 'view-match-game', 'view-stars-modal'];
             views.forEach(v => document.getElementById(v).classList.add('hidden'));
             document.getElementById(id).classList.remove('hidden');
-            
-            // Cleanups on navigation
-            if(id === 'view-match-game') setTimeout(renderMatchLines, 50); // fix SVG sizing issue
+            if(id === 'view-match-game') setTimeout(renderMatchLines, 100); 
         };
 
-        // --- GUY (ADMIN) LOGIC ---
-        
+        // --- ADMIN (GUY) LOGIC ---
         window.verifyGuy = () => {
             if (document.getElementById('guy-password').value === '5312') {
                 window.showView('view-guy-dash');
                 document.getElementById('guy-password').value = "";
-            } else {
-                showToast('סיסמה שגויה', 'bg-red-500');
-            }
+            } else showToast('סיסמה שגויה', 'bg-red-500');
         };
 
-        // Tabs Logic
+        window.adminChangeStars = (amount) => {
+            set(ref(db, 'emma_stats/stars'), Math.max(0, window.emmaTotalStars + amount));
+        };
+
         window.createTab = () => {
             const nameInput = document.getElementById('new-tab-name');
             const name = nameInput.value.trim();
             if (!name) return showToast("יש להזין שם לכרטיסייה", "bg-orange-500");
-            
             const id = 'tab_' + Date.now();
-            set(ref(db, 'emma_tabs/' + id), { id, name, isActive: true, createdAt: Date.now() })
-                .then(() => {
-                    nameInput.value = "";
-                    window.selectTab(id);
-                });
+            set(ref(db, 'emma_tabs/' + id), { id, name, isActive: true, createdAt: Date.now() }).then(() => { nameInput.value = ""; window.selectTab(id); });
         };
 
-        window.toggleTabActive = (event, id, currentStatus) => {
-            event.stopPropagation(); // מונע בחירה מחדש של הכרטיסייה
-            set(ref(db, `emma_tabs/${id}/isActive`), !currentStatus);
+        window.toggleTabActive = (e, id, status) => { 
+            e.stopPropagation(); 
+            set(ref(db, `emma_tabs/${id}/isActive`), !status); 
         };
 
-        window.deleteTab = async (event, id) => {
-            event.stopPropagation(); // חשוב: מונע הפעלה של onclick של השורה כולה
-            if (!confirm("האם למחוק את הכרטיסייה? כל המילים והמשפטים שבה יימחקו גם כן!")) return;
-            
-            try {
-                // Delete associated words
-                const wordDeletes = Object.values(window.emmaWords)
-                    .filter(w => w.tabId === id)
-                    .map(w => remove(ref(db, `emma_words/${w.id}`)));
-                    
-                // Delete associated sentences
-                const sentenceDeletes = Object.values(window.emmaSentences)
-                    .filter(s => s.tabId === id)
-                    .map(s => remove(ref(db, `emma_sentences/${s.id}`)));
-
-                await Promise.all([...wordDeletes, ...sentenceDeletes]);
-                await remove(ref(db, `emma_tabs/${id}`));
-                
-                if (activeAdminTabId === id) {
-                    activeAdminTabId = null;
-                    document.getElementById('no-tab-selected').classList.remove('hidden');
-                    document.getElementById('tab-content-area').classList.add('hidden');
-                    renderGuyTabs();
-                }
-                showToast("כרטיסייה נמחקה", "bg-gray-800");
-            } catch(e) {
-                console.error(e);
-                showToast("שגיאה במחיקה", "bg-red-500");
+        window.deleteTab = async (e, id) => {
+            e.stopPropagation();
+            if (!confirm("האם למחוק?")) return;
+            Object.values(window.emmaWords).filter(w=>w.tabId===id).forEach(w=>remove(ref(db, `emma_words/${w.id}`)));
+            Object.values(window.emmaSentences).filter(s=>s.tabId===id).forEach(s=>remove(ref(db, `emma_sentences/${s.id}`)));
+            await remove(ref(db, `emma_tabs/${id}`));
+            if(activeAdminTabId===id) { 
+                activeAdminTabId=null; 
+                document.getElementById('no-tab-selected').classList.remove('hidden'); 
+                document.getElementById('tab-content-area').classList.add('hidden'); 
+                renderGuyTabs(); 
             }
         };
 
-        window.editTabName = (event, id) => {
-            event.stopPropagation(); // חשוב מאוד
-            const newName = prompt("הזן שם חדש לכרטיסייה:", window.emmaTabs[id].name);
-            if (newName && newName.trim()) {
-                set(ref(db, `emma_tabs/${id}/name`), newName.trim())
-                    .then(() => showToast("שם הכרטיסייה עודכן", "bg-green-500"));
-            }
+        window.editTabName = (e, id) => { 
+            e.stopPropagation(); 
+            const n = prompt("שם חדש:", window.emmaTabs[id].name); 
+            if(n) set(ref(db, `emma_tabs/${id}/name`), n.trim()); 
         };
 
         window.selectTab = (id) => {
-            activeAdminTabId = id;
+            activeAdminTabId = id; 
             renderGuyTabs();
-            
-            document.getElementById('no-tab-selected').classList.add('hidden');
+            document.getElementById('no-tab-selected').classList.add('hidden'); 
             document.getElementById('tab-content-area').classList.remove('hidden');
             document.getElementById('current-tab-title').innerText = window.emmaTabs[id].name;
-            
-            // בטל עריכות פתוחות אם עוברים כרטיסייה
-            window.cancelWordEdit();
-            window.cancelSentenceEdit();
-
-            window.switchGuyTab('words'); // Default open words
-            renderGuyWords();
-            renderGuySentences();
+            window.cancelWordEdit(); 
+            window.cancelSentenceEdit(); 
+            window.switchGuyTab('words');
+            renderGuyWords(); 
+            renderGuySentences(); 
             renderBuilderVocab();
         };
 
         function renderGuyTabs() {
             const list = Object.values(window.emmaTabs).sort((a, b) => a.createdAt - b.createdAt);
             const container = document.getElementById('guy-tabs-list');
-            
-            if(list.length === 0 && !activeAdminTabId) {
-                document.getElementById('no-tab-selected').classList.remove('hidden');
-                document.getElementById('tab-content-area').classList.add('hidden');
+            if(list.length===0 && !activeAdminTabId) { 
+                document.getElementById('no-tab-selected').classList.remove('hidden'); 
+                document.getElementById('tab-content-area').classList.add('hidden'); 
             }
-
             container.innerHTML = list.map(t => `
                 <div class="p-3 border-b flex flex-col gap-2 cursor-pointer transition ${activeAdminTabId === t.id ? 'folder-active' : 'hover:bg-gray-100'}" onclick="window.selectTab('${t.id}')">
-                    <div class="flex justify-between items-center">
-                        <span class="font-bold truncate text-gray-800" title="${t.name}">${t.name}</span>
-                        <div class="flex gap-2 text-gray-400">
-                            <!-- הוספנו כאן event לקריאות כדי לא להתנגש בבחירת השורה -->
-                            <button onclick="window.editTabName(event, '${t.id}')" class="hover:text-blue-500"><i class="fas fa-edit"></i></button>
-                            <button onclick="window.deleteTab(event, '${t.id}')" class="hover:text-red-500"><i class="fas fa-trash"></i></button>
-                        </div>
-                    </div>
-                    <div class="flex justify-between items-center text-xs mt-1">
-                        <span class="${t.isActive ? 'text-green-600' : 'text-gray-400'} font-bold">${t.isActive ? 'מופעל לאמה' : 'מושבת'}</span>
-                        <div class="relative inline-block w-10 h-5 align-middle select-none transition duration-200 ease-in" onclick="event.stopPropagation()">
-                            <input type="checkbox" name="toggle" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer z-10" ${t.isActive ? 'checked' : ''} onchange="window.toggleTabActive(event, '${t.id}', ${t.isActive})"/>
-                            <label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label>
-                        </div>
-                    </div>
-                </div>
-            `).join('');
+                    <div class="flex justify-between items-center"><span class="font-bold truncate">${t.name}</span><div class="flex gap-2 text-gray-400"><button onclick="window.editTabName(event, '${t.id}')" class="hover:text-blue-500"><i class="fas fa-edit"></i></button><button onclick="window.deleteTab(event, '${t.id}')" class="hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>
+                    <div class="flex justify-between items-center text-xs mt-1"><span class="${t.isActive ? 'text-green-600' : 'text-gray-400'} font-bold">${t.isActive ? 'מופעל לאמה' : 'מושבת'}</span><div class="relative inline-block w-10 h-5 align-middle select-none transition duration-200 ease-in" onclick="event.stopPropagation()"><input type="checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer z-10" ${t.isActive ? 'checked' : ''} onchange="window.toggleTabActive(event, '${t.id}', ${t.isActive})"/><label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label></div></div>
+                </div>`).join('');
         }
 
         window.switchGuyTab = (tab) => {
             const isWords = tab === 'words';
-            
-            const btnWords = document.getElementById('btn-tab-words');
-            const btnSents = document.getElementById('btn-tab-sentences');
-            
-            if(isWords) {
-                btnWords.className = 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-blue-600 transition';
-                btnSents.className = 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition';
-            } else {
-                btnSents.className = 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-purple-600 transition';
-                btnWords.className = 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition';
-            }
-
-            document.getElementById('guy-content-words').classList.toggle('hidden', !isWords);
+            document.getElementById('btn-tab-words').className = isWords ? 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-blue-600 transition' : 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition';
+            document.getElementById('btn-tab-sentences').className = !isWords ? 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-purple-600 transition' : 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition';
+            document.getElementById('guy-content-words').classList.toggle('hidden', !isWords); 
             document.getElementById('guy-content-sentences').classList.toggle('hidden', isWords);
         };
 
-        // Words Management (Guy)
         window.saveWord = () => {
-            if (!activeAdminTabId) return showToast("יש לבחור כרטיסייה קודם", "bg-red-500");
-            
-            const heb = document.getElementById('edit-hebrew').value.trim();
+            const heb = document.getElementById('edit-hebrew').value.trim(); 
             const eng = document.getElementById('edit-english').value.trim();
-            
-            if (!heb || !eng) {
-                return showToast("יש למלא עברית ואנגלית", "bg-orange-500");
-            }
-
+            if(!heb||!eng) return showToast("מלא הכל", "bg-orange-500");
             const id = editingWordId || ('w_' + Date.now());
-            set(ref(db, `emma_words/${id}`), { id, tabId: activeAdminTabId, hebrew: heb, english: eng })
-                .then(() => {
-                    showToast(editingWordId ? "המילה עודכנה" : "המילה נשמרה", "bg-green-500");
-                    window.cancelWordEdit();
-                });
+            set(ref(db, `emma_words/${id}`), { id, tabId: activeAdminTabId, hebrew: heb, english: eng }).then(() => { window.cancelWordEdit(); showToast("נשמר","bg-green-500"); });
         };
 
         window.editWord = (id) => {
-            const w = window.emmaWords[id];
+            const w = window.emmaWords[id]; 
             editingWordId = id;
-            document.getElementById('edit-hebrew').value = w.hebrew;
+            document.getElementById('edit-hebrew').value = w.hebrew; 
             document.getElementById('edit-english').value = w.english;
-            document.getElementById('btn-cancel-word').classList.remove('hidden');
-            
-            document.getElementById('word-form-title').innerHTML = '<i class="fas fa-pen"></i> עריכת מילה';
-            document.getElementById('btn-save-word').innerText = "עדכן מילה";
-            document.getElementById('btn-save-word').classList.replace('bg-green-500', 'bg-blue-500');
-            document.getElementById('btn-save-word').classList.replace('hover:bg-green-600', 'hover:bg-blue-600');
-            
-            document.getElementById('edit-hebrew').focus();
+            document.getElementById('btn-cancel-word').classList.remove('hidden'); 
+            document.getElementById('btn-save-word').innerText = "עדכן מילה"; 
+            document.getElementById('btn-save-word').className="flex-1 bg-blue-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-blue-600 transition";
         };
 
-        window.cancelWordEdit = () => {
-            editingWordId = null;
-            document.getElementById('edit-hebrew').value = "";
-            document.getElementById('edit-english').value = "";
-            document.getElementById('btn-cancel-word').classList.add('hidden');
-            
-            document.getElementById('word-form-title').innerHTML = '<i class="fas fa-plus-circle"></i> הוספת מילה חדשה לכרטיסייה';
-            document.getElementById('btn-save-word').innerText = "שמור מילה";
-            document.getElementById('btn-save-word').classList.replace('bg-blue-500', 'bg-green-500');
-            document.getElementById('btn-save-word').classList.replace('hover:bg-blue-600', 'hover:bg-green-600');
+        window.cancelWordEdit = () => { 
+            editingWordId = null; 
+            document.getElementById('edit-hebrew').value = ""; 
+            document.getElementById('edit-english').value = ""; 
+            document.getElementById('btn-cancel-word').classList.add('hidden'); 
+            document.getElementById('btn-save-word').innerText = "שמור מילה"; 
+            document.getElementById('btn-save-word').className="flex-1 bg-green-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-green-600 transition"; 
         };
 
-        window.deleteWord = (id) => {
-            if(confirm("למחוק מילה זו?")) {
-                remove(ref(db, `emma_words/${id}`))
-                    .then(() => showToast("מילה נמחקה", "bg-gray-800"))
-                    .catch(() => showToast("שגיאה במחיקה", "bg-red-500"));
-            }
+        window.deleteWord = (id) => { 
+            if(confirm("למחוק?")) remove(ref(db, `emma_words/${id}`)); 
         };
 
         function renderGuyWords() {
-            if (!activeAdminTabId) return;
-            const list = Object.values(window.emmaWords).filter(w => w.tabId === activeAdminTabId).reverse();
+            const list = Object.values(window.emmaWords).filter(w=>w.tabId===activeAdminTabId).reverse();
             document.getElementById('words-count').innerText = list.length;
-            const container = document.getElementById('guy-words-list');
-            
-            if(list.length === 0) {
-                container.innerHTML = '<div class="col-span-full text-center text-gray-400 py-4">אין מילים בכרטיסייה זו</div>';
-                return;
-            }
-
-            container.innerHTML = list.map(w => `
-                <div class="flex items-center justify-between p-3 border rounded-xl bg-white shadow-sm hover:shadow transition">
-                    <div class="text-right flex-1">
-                        <div class="font-bold text-gray-800">${w.hebrew}</div>
-                        <div class="text-sm text-blue-600 font-bold" dir="ltr">${w.english}</div>
-                    </div>
-                    <div class="flex gap-1">
-                        <button onclick="window.editWord('${w.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button>
-                        <button onclick="window.deleteWord('${w.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            `).join('');
+            document.getElementById('guy-words-list').innerHTML = list.length===0?'<div class="col-span-full text-center text-gray-400 py-4">אין מילים</div>':list.map(w=>`<div class="flex items-center justify-between p-3 border rounded-xl bg-white shadow-sm"><div class="text-right flex-1"><div class="font-bold">${w.hebrew}</div><div class="text-sm text-blue-600 font-bold" dir="ltr">${w.english}</div></div><div class="flex gap-1"><button onclick="window.editWord('${w.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="window.deleteWord('${w.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button></div></div>`).join('');
         }
 
-        // Sentences Management (Guy)
         const builderBox = document.getElementById('sentence-builder-box');
-
         builderBox.addEventListener('keydown', (e) => {
-            if (e.key === 'Backspace') {
-                e.preventDefault();
-                currentSentenceBuilder.pop();
-                renderSentenceBuilderBox();
-            } 
-            else if (e.key.length === 1 && !/[a-zA-Zא-ת]/.test(e.key)) {
-                // allow punctuation and spaces
-                e.preventDefault();
-                currentSentenceBuilder.push({ type: 'text', val: e.key });
-                renderSentenceBuilderBox();
-            } else if (e.key.length === 1) {
-                e.preventDefault(); // Block typing letters directly
-            }
+            if (e.key === 'Backspace') { e.preventDefault(); currentSentenceBuilder.pop(); renderSentenceBuilderBox(); } 
+            else if (e.key.length === 1 && !/[a-zA-Zא-ת]/.test(e.key)) { e.preventDefault(); currentSentenceBuilder.push({ type: 'text', val: e.key }); renderSentenceBuilderBox(); } 
+            else if (e.key.length === 1) e.preventDefault();
         });
 
-        window.addWordToBuilder = (wordId) => {
-            if (currentSentenceBuilder.length > 0) {
-                const last = currentSentenceBuilder[currentSentenceBuilder.length - 1];
-                if (!(last.type === 'text' && last.val.includes(' '))) {
-                    currentSentenceBuilder.push({ type: 'text', val: ' ' });
-                }
-            }
-            currentSentenceBuilder.push({ type: 'word', id: wordId });
-            renderSentenceBuilderBox();
+        window.addWordToBuilder = (id) => {
+            if(currentSentenceBuilder.length>0 && !(currentSentenceBuilder[currentSentenceBuilder.length-1].type==='text' && currentSentenceBuilder[currentSentenceBuilder.length-1].val.includes(' '))) currentSentenceBuilder.push({ type: 'text', val: ' ' });
+            currentSentenceBuilder.push({ type: 'word', id: id }); 
+            renderSentenceBuilderBox(); 
             builderBox.focus();
         };
 
         function renderSentenceBuilderBox() {
-            builderBox.innerHTML = '';
-            currentSentenceBuilder.forEach(token => {
-                if (token.type === 'word') {
-                    const w = window.emmaWords[token.id];
-                    builderBox.innerHTML += `<span class="word-token">${w ? w.english : '[נמחק]'}</span>`;
-                } else {
-                    builderBox.innerHTML += `<span class="whitespace-pre font-bold text-gray-600">${token.val}</span>`;
-                }
-            });
-            builderBox.innerHTML += `<span class="animate-pulse w-[2px] h-6 bg-purple-500 inline-block align-middle ml-1"></span>`;
+            builderBox.innerHTML = currentSentenceBuilder.map(t=>t.type==='word'?`<span class="word-token">${window.emmaWords[t.id]?window.emmaWords[t.id].english:'[נמחק]'}</span>`:`<span class="whitespace-pre font-bold text-gray-600">${t.val}</span>`).join('') + `<span class="animate-pulse w-[2px] h-6 bg-purple-500 inline-block align-middle ml-1"></span>`;
         }
 
         function renderBuilderVocab() {
-            if (!activeAdminTabId) return;
-            const list = Object.values(window.emmaWords).filter(w => w.tabId === activeAdminTabId);
-            const container = document.getElementById('builder-vocab-list');
-            const emptyMsg = document.getElementById('builder-empty-msg');
-            
-            if(list.length === 0) {
-                emptyMsg.classList.remove('hidden');
-                container.innerHTML = '';
-            } else {
-                emptyMsg.classList.add('hidden');
-                container.innerHTML = list.map(w => `
-                    <button onclick="window.addWordToBuilder('${w.id}')" class="bg-gray-50 hover:bg-purple-100 border border-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-bold transition active:scale-95 shadow-sm">
-                        ${w.hebrew} <span class="text-xs text-gray-400 font-normal ml-1">(${w.english})</span>
-                    </button>
-                `).join('');
-            }
+            const list = Object.values(window.emmaWords).filter(w=>w.tabId===activeAdminTabId);
+            document.getElementById('builder-empty-msg').classList.toggle('hidden', list.length>0);
+            document.getElementById('builder-vocab-list').innerHTML = list.map(w=>`<button onclick="window.addWordToBuilder('${w.id}')" class="bg-gray-50 hover:bg-purple-100 border border-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-bold transition shadow-sm">${w.hebrew} <span class="text-xs text-gray-400 font-normal ml-1">(${w.english})</span></button>`).join('');
         }
 
         window.editSentence = (id) => {
-            const s = window.emmaSentences[id];
+            const s = window.emmaSentences[id]; 
             editingSentenceId = id;
-            document.getElementById('sentence-hebrew-prompt').value = s.hebrewPrompt;
-            currentSentenceBuilder = [...s.tokens];
+            document.getElementById('sentence-hebrew-prompt').value = s.hebrewPrompt; 
+            currentSentenceBuilder = [...s.tokens]; 
             renderSentenceBuilderBox();
-            
-            document.getElementById('btn-cancel-sentence').classList.remove('hidden');
-            
-            document.getElementById('sentence-form-title').innerHTML = '<i class="fas fa-pen"></i> עריכת משפט';
-            document.getElementById('btn-save-sentence').innerText = "עדכן משפט";
-            document.getElementById('btn-save-sentence').classList.replace('bg-purple-500', 'bg-blue-500');
-            document.getElementById('btn-save-sentence').classList.replace('hover:bg-purple-600', 'hover:bg-blue-600');
-            
-            document.getElementById('sentence-hebrew-prompt').focus();
+            document.getElementById('btn-cancel-sentence').classList.remove('hidden'); 
+            document.getElementById('btn-save-sentence').innerText = "עדכן משפט"; 
+            document.getElementById('btn-save-sentence').className="flex-1 bg-blue-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-blue-600 transition";
         };
 
-        window.cancelSentenceEdit = () => {
-            editingSentenceId = null;
-            document.getElementById('sentence-hebrew-prompt').value = "";
-            currentSentenceBuilder = [];
-            renderSentenceBuilderBox();
-            
-            document.getElementById('btn-cancel-sentence').classList.add('hidden');
-            
-            document.getElementById('sentence-form-title').innerHTML = '<i class="fas fa-layer-group"></i> הרכבת משפט מתוך מילות הכרטיסייה';
-            document.getElementById('btn-save-sentence').innerText = "שמור משפט";
-            document.getElementById('btn-save-sentence').classList.replace('bg-blue-500', 'bg-purple-500');
-            document.getElementById('btn-save-sentence').classList.replace('hover:bg-blue-600', 'hover:bg-purple-600');
+        window.cancelSentenceEdit = () => { 
+            editingSentenceId = null; 
+            document.getElementById('sentence-hebrew-prompt').value = ""; 
+            currentSentenceBuilder = []; 
+            renderSentenceBuilderBox(); 
+            document.getElementById('btn-cancel-sentence').classList.add('hidden'); 
+            document.getElementById('btn-save-sentence').innerText = "שמור משפט"; 
+            document.getElementById('btn-save-sentence').className="flex-1 bg-purple-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-purple-600 transition"; 
         };
 
         window.saveSentence = () => {
-            if (!activeAdminTabId) return showToast("יש לבחור כרטיסייה", "bg-red-500");
-            
             const heb = document.getElementById('sentence-hebrew-prompt').value.trim();
-            if (!heb || currentSentenceBuilder.length === 0) {
-                return showToast("הזן משפט בעברית והרכב תרגום באנגלית", "bg-orange-500");
-            }
-
+            if(!heb || currentSentenceBuilder.length===0) return showToast("מלא הכל","bg-orange-500");
             const id = editingSentenceId || ('s_' + Date.now());
-            set(ref(db, `emma_sentences/${id}`), {
-                id,
-                tabId: activeAdminTabId,
-                hebrewPrompt: heb,
-                tokens: [...currentSentenceBuilder]
-            }).then(() => {
-                showToast(editingSentenceId ? "משפט עודכן בהצלחה" : "משפט נשמר בהצלחה", "bg-green-500");
-                window.cancelSentenceEdit();
-            });
+            set(ref(db, `emma_sentences/${id}`), { id, tabId: activeAdminTabId, hebrewPrompt: heb, tokens: [...currentSentenceBuilder] }).then(()=>{window.cancelSentenceEdit(); showToast("נשמר","bg-green-500")});
         };
 
-        window.deleteSentence = (id) => {
-            if(confirm("למחוק משפט זה?")) {
-                remove(ref(db, `emma_sentences/${id}`))
-                    .then(() => showToast("משפט נמחק", "bg-gray-800"))
-                    .catch(() => showToast("שגיאה במחיקה", "bg-red-500"));
-            }
+        window.deleteSentence = (id) => { 
+            if(confirm("למחוק?")) remove(ref(db, `emma_sentences/${id}`)); 
         };
 
         function renderGuySentences() {
-            if (!activeAdminTabId) return;
-            const list = Object.values(window.emmaSentences).filter(s => s.tabId === activeAdminTabId).reverse();
+            const list = Object.values(window.emmaSentences).filter(s=>s.tabId===activeAdminTabId).reverse();
             document.getElementById('sentences-count').innerText = list.length;
-            const container = document.getElementById('guy-sentences-list');
-            
-            if(list.length === 0) {
-                container.innerHTML = '<div class="text-center text-gray-400 py-4">אין משפטים בכרטיסייה זו</div>';
-                return;
-            }
-
-            container.innerHTML = list.map(s => {
-                const engPreview = (s.tokens || []).map(t => t.type === 'word' ? (window.emmaWords[t.id] ? window.emmaWords[t.id].english : '[נמחק]') : t.val).join('');
-                return `
-                <div class="flex items-center justify-between p-4 border rounded-xl bg-white shadow-sm hover:shadow transition">
-                    <div class="text-right flex-1">
-                        <div class="font-bold text-gray-800">${s.hebrewPrompt}</div>
-                        <div class="text-sm text-purple-600 font-bold mt-1 bg-purple-50 inline-block px-2 rounded" dir="ltr">${engPreview}</div>
-                    </div>
-                    <div class="flex gap-1">
-                        <button onclick="window.editSentence('${s.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button>
-                        <button onclick="window.deleteSentence('${s.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button>
-                    </div>
-                </div>
-            `}).join('');
+            document.getElementById('guy-sentences-list').innerHTML = list.length===0?'<div class="text-center text-gray-400 py-4">אין משפטים</div>':list.map(s=>{
+                const eng = (s.tokens||[]).map(t=>t.type==='word'?(window.emmaWords[t.id]?window.emmaWords[t.id].english:'[נמחק]'):t.val).join('');
+                return `<div class="flex items-center justify-between p-4 border rounded-xl bg-white shadow-sm"><div class="text-right flex-1"><div class="font-bold">${s.hebrewPrompt}</div><div class="text-sm text-purple-600 font-bold mt-1 bg-purple-50 inline-block px-2 rounded" dir="ltr">${eng}</div></div><div class="flex gap-1"><button onclick="window.editSentence('${s.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="window.deleteSentence('${s.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button></div></div>`
+            }).join('');
         }
 
-        // --- EMMA LOGIC ---
-
+        // --- EMMA DASHBOARD ---
         function getActiveItems() {
-            // Helper to get only items belonging to Active tabs
             const activeWords = Object.values(window.emmaWords).filter(w => window.emmaTabs[w.tabId]?.isActive);
             const activeSentences = Object.values(window.emmaSentences).filter(s => window.emmaTabs[s.tabId]?.isActive);
             return { activeWords, activeSentences };
@@ -775,7 +670,6 @@
             const container = document.getElementById('emma-active-list');
             const emptyMsg = document.getElementById('emma-empty-msg');
             
-            // Combine both for display
             let combined = [];
             activeWords.forEach(w => combined.push({ type: 'word', heb: w.hebrew, eng: w.english }));
             activeSentences.forEach(s => {
@@ -788,242 +682,308 @@
                 emptyMsg.classList.remove('hidden');
             } else {
                 emptyMsg.classList.add('hidden');
-                container.innerHTML = combined.map(item => `
-                    <div class="bg-white p-3 rounded-xl shadow-sm text-center border-b-4 ${item.type === 'word' ? 'border-blue-300' : 'border-purple-300'} flex flex-col justify-center h-full">
-                        <div class="font-bold text-gray-800 leading-tight">${item.heb}</div>
-                        <div class="text-gray-400 text-sm mt-1" dir="ltr">${item.eng}</div>
-                    </div>
-                `).join('');
+                container.innerHTML = combined.map(item => `<div class="bg-white p-3 rounded-xl shadow-sm text-center border-b-4 ${item.type === 'word' ? 'border-blue-300' : 'border-purple-300'} flex flex-col justify-center h-full"><div class="font-bold text-gray-800 leading-tight">${item.heb}</div><div class="text-gray-400 text-sm mt-1" dir="ltr">${item.eng}</div></div>`).join('');
             }
         }
 
-        // 1. Typing Practice
-        window.startTypingPractice = (mode) => {
-            const { activeWords, activeSentences } = getActiveItems();
-            const list = mode === 'words' ? activeWords : activeSentences;
+        // --- STARS LOGIC (Shared) ---
+        function calculateStars(correct, total) {
+            if (total === 0) return 0;
+            const pct = correct / total;
+            if (pct >= 0.75) return 3;
+            if (pct >= 0.50) return 2;
+            if (pct >= 0.25) return 1;
+            return 0;
+        }
+
+        function triggerStarsModal(correct, total) {
+            const starsToGive = calculateStars(correct, total);
             
-            if (list.length === 0) return showToast("אין מספיק תוכן פעיל לתרגול", "bg-orange-500");
-            
-            typingPracticeMode = mode;
-            const random = list[Math.floor(Math.random() * list.length)];
-            
-            // Expected English String calculation
-            let expectedEnglish = "";
-            if (mode === 'words') {
-                expectedEnglish = random.english;
-                currentQuestionObj = { q: random.hebrew, expected: expectedEnglish };
-            } else {
-                expectedEnglish = (random.tokens || []).map(t => t.type === 'word' ? (window.emmaWords[t.id] ? window.emmaWords[t.id].english : '') : t.val).join('');
-                currentQuestionObj = { q: random.hebrewPrompt, expected: expectedEnglish };
+            if (total > 0 && starsToGive > 0) {
+                set(ref(db, 'emma_stats/stars'), window.emmaTotalStars + starsToGive);
             }
 
+            document.getElementById('stars-correct-num').innerText = correct;
+            document.getElementById('stars-total-num').innerText = total;
+            
+            const msg = document.getElementById('stars-message');
+            if(starsToGive === 3) msg.innerText = "מושלם! אלופה אמיתית!";
+            else if(starsToGive === 2) msg.innerText = "עבודה טובה! עוד קצת למושלם!";
+            else if(starsToGive === 1) msg.innerText = "כל הכבוד על המאמץ!";
+            else msg.innerText = "לא נורא, פעם הבאה יהיה טוב יותר!";
+
+            window.showView('view-stars-modal');
+
+            for(let i=1; i<=3; i++) {
+                const s = document.getElementById(`star-${i}`);
+                s.className = `fas fa-star text-gray-200 star-anim ${i===2?'text-8xl relative -top-4':'text-6xl'}`;
+            }
+
+            if (starsToGive > 0) {
+                setTimeout(() => { document.getElementById('star-1').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 400);
+                if (starsToGive > 1) setTimeout(() => { document.getElementById('star-2').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 800);
+                if (starsToGive > 2) setTimeout(() => { document.getElementById('star-3').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 1200);
+            } else {
+                setTimeout(() => playWrongSound(), 400);
+            }
+        }
+
+        window.closeStarsModal = () => {
+            window.showView('view-emma-dash');
+        };
+
+        // --- TYPING PRACTICE (SRS) ---
+        window.startTypingPractice = (mode) => {
+            initAudio(); 
+            const { activeWords, activeSentences } = getActiveItems();
+            let pool = [];
+            if (mode === 'words' || mode === 'mixed') pool = pool.concat(activeWords.map(w => ({ type: 'word', q: w.hebrew, expected: w.english })));
+            if (mode === 'sentences' || mode === 'mixed') pool = pool.concat(activeSentences.map(s => {
+                const eng = (s.tokens || []).map(t => t.type === 'word' ? (window.emmaWords[t.id] ? window.emmaWords[t.id].english : '') : t.val).join('');
+                return { type: 'sent', q: s.hebrewPrompt, expected: eng };
+            }));
+            
+            if (pool.length === 0) return showToast("אין מספיק תוכן פעיל לתרגול", "bg-orange-500");
+            
+            sessionStats = { correct: 0, total: 0 };
+            updateTypingStatsUI();
+            
+            practiceQueue = shuffleArray([...pool]);
+            isCheckingAction = false;
+            typingPracticeMode = mode;
+
             window.showView('view-typing-practice');
+            const modeNames = {'words': 'מילים', 'sentences': 'משפטים', 'mixed': 'מילים + משפטים'};
+            document.getElementById('practice-type-label').innerText = 'תרגול: ' + modeNames[mode];
+            
+            loadNextTypingQuestion();
+        };
+
+        function updateTypingStatsUI() {
+            document.getElementById('typing-correct-count').innerText = sessionStats.correct;
+            document.getElementById('typing-total-count').innerText = sessionStats.total;
+        }
+
+        function loadNextTypingQuestion() {
+            if(practiceQueue.length === 0) return window.exitPracticeAndShowStars();
+            
+            currentQuestionObj = practiceQueue.shift(); 
+            
             document.getElementById('practice-q').innerText = currentQuestionObj.q;
             const input = document.getElementById('practice-input');
             input.value = "";
             input.className = "w-full p-4 md:p-6 border-4 border-gray-100 rounded-2xl text-center text-2xl md:text-3xl mb-6 focus:outline-none focus:border-pink-400 transition text-gray-800 font-bold";
-            document.getElementById('practice-type-label').innerText = mode === 'words' ? 'תרגול מילה' : 'תרגול משפט';
+            document.getElementById('btn-check-typing').disabled = false;
+            document.getElementById('btn-check-typing').className = "w-full bg-green-500 text-white py-5 rounded-2xl font-black text-2xl shadow-lg active:scale-95 transition hover:bg-green-600 cursor-pointer";
+            
             setTimeout(() => input.focus(), 100);
-        };
+        }
 
         window.checkTypingAnswer = () => {
+            if (isCheckingAction) return;
+            
             const emmaInput = document.getElementById('practice-input').value;
             const normEmma = removeNikudAndPunctuation(emmaInput);
             const normExpected = removeNikudAndPunctuation(currentQuestionObj.expected);
             
-            if (!normEmma) return;
+            if (!normEmma) return; 
+
+            isCheckingAction = true;
+            document.getElementById('btn-check-typing').disabled = true;
+            document.getElementById('btn-check-typing').classList.replace('cursor-pointer', 'cursor-not-allowed');
 
             const inputField = document.getElementById('practice-input');
-
-            if (normEmma === normExpected) {
-                inputField.classList.add('border-green-400', 'bg-green-50');
-                showToast("כל הכבוד אמה! תשובה מושלמת! 🏆", "bg-green-500");
-                setTimeout(() => window.startTypingPractice(typingPracticeMode), 1500);
+            const isCorrect = (normEmma === normExpected);
+            
+            sessionStats.total++;
+            
+            if (isCorrect) {
+                sessionStats.correct++;
+                inputField.classList.add('border-green-400', 'bg-green-50', 'text-green-700');
+                playCorrectSound();
+                const targetIndex = Math.min(50, practiceQueue.length);
+                practiceQueue.splice(targetIndex, 0, currentQuestionObj);
             } else {
-                inputField.classList.add('border-red-400', 'bg-red-50');
-                showToast("לא נורא, נסי שוב!", "bg-orange-500");
-                setTimeout(() => {
-                    inputField.classList.remove('border-red-400', 'bg-red-50');
-                    inputField.focus();
-                }, 1000);
+                inputField.classList.add('border-red-400', 'bg-red-50', 'text-red-700');
+                inputField.value = currentQuestionObj.expected; 
+                playWrongSound();
+                const targetIndex = Math.min(10, practiceQueue.length);
+                practiceQueue.splice(targetIndex, 0, currentQuestionObj);
             }
+
+            updateTypingStatsUI();
+
+            setTimeout(() => {
+                isCheckingAction = false;
+                loadNextTypingQuestion();
+            }, 1200);
         };
 
         document.getElementById('practice-input').addEventListener('keypress', (e) => {
             if (e.key === 'Enter') window.checkTypingAnswer();
         });
 
+        window.exitPracticeAndShowStars = () => {
+            if (sessionStats.total === 0) return window.showView('view-emma-dash');
+            triggerStarsModal(sessionStats.correct, sessionStats.total);
+        };
 
-        // 2. Match Game (מתיחת קווים)
+        // --- MATCH GAME ---
         window.startMatchGame = (mode) => {
+            initAudio();
             const { activeWords, activeSentences } = getActiveItems();
             let pool = [];
             
-            if (mode === 'words' || mode === 'mixed') {
-                pool = pool.concat(activeWords.map(w => ({ id: w.id, heb: w.hebrew, eng: w.english, type: 'word' })));
-            }
-            if (mode === 'sentences' || mode === 'mixed') {
-                pool = pool.concat(activeSentences.map(s => {
-                    const eng = (s.tokens || []).map(t => t.type === 'word' ? (window.emmaWords[t.id] ? window.emmaWords[t.id].english : '') : t.val).join('');
-                    return { id: s.id, heb: s.hebrewPrompt, eng: eng, type: 'sent' };
-                }));
-            }
+            if (mode === 'words' || mode === 'mixed') pool = pool.concat(activeWords.map(w => ({ id: w.id, heb: w.hebrew, eng: w.english, type: 'word' })));
+            if (mode === 'sentences' || mode === 'mixed') pool = pool.concat(activeSentences.map(s => {
+                const eng = (s.tokens || []).map(t => t.type === 'word' ? (window.emmaWords[t.id] ? window.emmaWords[t.id].english : '') : t.val).join('');
+                return { id: s.id, heb: s.hebrewPrompt, eng: eng, type: 'sent' };
+            }));
 
-            if (pool.length < 2) return showToast("צריך לפחות 2 פריטים למשחק הזה", "bg-orange-500");
+            if (pool.length < 2) return showToast("צריך לפחות 2 פריטים", "bg-orange-500");
 
-            // Pick up to 5 random items for the board
-            pool = shuffleArray(pool).slice(0, 5);
+            sessionStats = { correct: 0, total: 0 };
+            updateMatchStatsUI();
             
-            // Create independent arrays for right (Hebrew) and left (English)
             const rightItems = shuffleArray([...pool]);
             const leftItems = shuffleArray([...pool]);
 
-            // Reset state
             matchConnections = [];
             currentDrawing = null;
             svgElement.innerHTML = '';
             
-            // Render Right (Hebrew)
-            const rightContainer = document.getElementById('match-right-col');
-            rightContainer.innerHTML = rightItems.map(item => `
-                <div class="match-node right-node shadow-sm" data-id="${item.id}" data-side="right">
-                    ${item.heb}
-                    <div class="conn-dot right-dot"></div>
-                </div>
-            `).join('');
+            document.getElementById('match-right-col').innerHTML = rightItems.map(item => `<div class="match-node shadow-sm" data-id="${item.id}" data-side="right">${item.heb}<div class="conn-dot right-dot"></div></div>`).join('');
+            document.getElementById('match-left-col').innerHTML = leftItems.map(item => `<div class="match-node shadow-sm" data-id="${item.id}" data-side="left">${item.eng}<div class="conn-dot left-dot"></div></div>`).join('');
 
-            // Render Left (English)
-            const leftContainer = document.getElementById('match-left-col');
-            leftContainer.innerHTML = leftItems.map(item => `
-                <div class="match-node left-node shadow-sm" data-id="${item.id}" data-side="left">
-                    ${item.eng}
-                    <div class="conn-dot left-dot"></div>
-                </div>
-            `).join('');
-
-            // Set Title
             const titleMap = { 'words': 'מתיחת קווים - מילים', 'sentences': 'מתיחת קווים - משפטים', 'mixed': 'מתיחת קווים - מעורב' };
             document.getElementById('match-game-title').innerText = titleMap[mode];
 
             window.showView('view-match-game');
             setupMatchInteractions();
+            
+            setTimeout(() => {
+                const scrollInner = document.getElementById('match-game-board');
+                svgElement.style.height = Math.max(scrollInner.scrollHeight, scrollInner.clientHeight) + 'px';
+                renderMatchLines();
+            }, 100);
         };
 
-        // Touch & Mouse logic for drawing lines
-        function setupMatchInteractions() {
-            const board = document.getElementById('match-game-board');
-            
-            // Remove old listeners if any by cloning (simple hack for clean slate)
-            const newBoard = board.cloneNode(true);
-            board.parentNode.replaceChild(newBoard, board);
-            svgElement = document.getElementById('lines-svg'); // re-reference
-            
-            const rightNodes = document.querySelectorAll('.right-node');
-            
-            const startDrawing = (e) => {
-                e.preventDefault();
-                const node = e.currentTarget;
-                const id = node.getAttribute('data-id');
-                
-                // If already connected, remove old connection
-                matchConnections = matchConnections.filter(c => c.rightId !== id);
-                renderMatchLines();
-                
-                node.classList.add('selected');
-                const dot = node.querySelector('.conn-dot');
-                const rect = dot.getBoundingClientRect();
-                const boardRect = newBoard.getBoundingClientRect();
-                
-                const startX = rect.left + rect.width/2 - boardRect.left;
-                const startY = rect.top + rect.height/2 - boardRect.top;
-                
-                currentDrawing = { 
-                    startRightId: id, 
-                    startX: startX, 
-                    startY: startY,
-                    currX: startX,
-                    currY: startY
-                };
-                
-                renderMatchLines();
-            };
+        function updateMatchStatsUI() {
+            document.getElementById('match-correct-count').innerText = sessionStats.correct;
+            document.getElementById('match-total-count').innerText = sessionStats.total;
+        }
 
-            const moveDrawing = (e) => {
+        // Global Event Handlers for drawing lines to prevent multi-attachment issues
+        const globalMatchHandlers = {
+            move: (e) => {
                 if (!currentDrawing) return;
-                e.preventDefault(); // prevent scrolling
-                
                 let clientX = e.type.includes('touch') ? e.touches[0].clientX : e.clientX;
                 let clientY = e.type.includes('touch') ? e.touches[0].clientY : e.clientY;
                 
+                const newBoard = document.getElementById('match-game-board');
                 const boardRect = newBoard.getBoundingClientRect();
                 currentDrawing.currX = clientX - boardRect.left;
                 currentDrawing.currY = clientY - boardRect.top;
                 
                 renderMatchLines();
-            };
-
-            const endDrawing = (e) => {
+            },
+            end: (e) => {
                 if (!currentDrawing) return;
                 
-                const startNode = document.querySelector(`.right-node[data-id="${currentDrawing.startRightId}"]`);
-                if(startNode) startNode.classList.remove('selected');
+                document.querySelectorAll('.match-node.selected').forEach(n => n.classList.remove('selected'));
 
-                let clientX, clientY;
-                if (e.type.includes('touch')) {
-                    clientX = e.changedTouches[0].clientX;
-                    clientY = e.changedTouches[0].clientY;
-                } else {
-                    clientX = e.clientX;
-                    clientY = e.clientY;
-                }
+                let clientX = e.type.includes('touch') ? e.changedTouches[0].clientX : e.clientX;
+                let clientY = e.type.includes('touch') ? e.changedTouches[0].clientY : e.clientY;
 
-                // Find if dropped on a left node
-                // Temporarily disable SVG pointer-events (already done in CSS)
+                svgElement.style.pointerEvents = 'none';
                 const elemUnder = document.elementFromPoint(clientX, clientY);
-                const targetNode = elemUnder ? elemUnder.closest('.left-node') : null;
+                const targetNode = elemUnder ? elemUnder.closest('.match-node') : null;
 
                 if (targetNode) {
-                    const leftId = targetNode.getAttribute('data-id');
+                    const targetSide = targetNode.getAttribute('data-side');
+                    const targetId = targetNode.getAttribute('data-id');
                     
-                    // Remove if left node is already connected to something else
-                    matchConnections = matchConnections.filter(c => c.leftId !== leftId);
-                    
-                    // Save connection
-                    matchConnections.push({ rightId: currentDrawing.startRightId, leftId: leftId });
+                    if (targetSide !== currentDrawing.startSide) {
+                        const rightId = currentDrawing.startSide === 'right' ? currentDrawing.startId : targetId;
+                        const leftId = currentDrawing.startSide === 'left' ? currentDrawing.startId : targetId;
+                        
+                        matchConnections = matchConnections.filter(c => c.rightId !== rightId && c.leftId !== leftId);
+                        matchConnections.push({ rightId, leftId });
+                    }
                 }
 
                 currentDrawing = null;
                 renderMatchLines();
+            },
+            resize: () => {
+                const newBoard = document.getElementById('match-game-board');
+                if(svgElement && newBoard) {
+                    svgElement.style.height = Math.max(newBoard.scrollHeight, newBoard.clientHeight) + 'px';
+                    renderMatchLines();
+                }
+            }
+        };
+
+        if (!window._matchEventsAttached) {
+            window.addEventListener('mousemove', globalMatchHandlers.move, {passive: false});
+            window.addEventListener('touchmove', globalMatchHandlers.move, {passive: false});
+            window.addEventListener('mouseup', globalMatchHandlers.end);
+            window.addEventListener('touchend', globalMatchHandlers.end);
+            window.addEventListener('resize', globalMatchHandlers.resize);
+            window._matchEventsAttached = true;
+        }
+
+        function setupMatchInteractions() {
+            const board = document.getElementById('match-game-board');
+            const newBoard = board.cloneNode(true);
+            board.parentNode.replaceChild(newBoard, board);
+            svgElement = document.getElementById('lines-svg'); 
+            
+            const nodes = document.querySelectorAll('.match-node');
+            
+            const startDrawing = (e) => {
+                e.preventDefault();
+                const node = e.currentTarget;
+                const id = node.getAttribute('data-id');
+                const side = node.getAttribute('data-side');
+                
+                matchConnections = matchConnections.filter(c => side === 'right' ? c.rightId !== id : c.leftId !== id);
+                renderMatchLines();
+                
+                node.classList.add('selected');
+                const dot = node.querySelector('.conn-dot');
+                const dotRect = dot.getBoundingClientRect();
+                const boardRect = newBoard.getBoundingClientRect();
+                
+                const startX = dotRect.left + dotRect.width/2 - boardRect.left;
+                const startY = dotRect.top + dotRect.height/2 - boardRect.top;
+                
+                currentDrawing = { 
+                    startId: id,
+                    startSide: side,
+                    startX: startX, 
+                    startY: startY,
+                    currX: startX,
+                    currY: startY
+                };
+                renderMatchLines();
             };
 
-            // Attach events
-            rightNodes.forEach(node => {
+            nodes.forEach(node => {
                 node.addEventListener('mousedown', startDrawing, {passive: false});
                 node.addEventListener('touchstart', startDrawing, {passive: false});
             });
-
-            window.addEventListener('mousemove', moveDrawing, {passive: false});
-            window.addEventListener('touchmove', moveDrawing, {passive: false});
-            
-            window.addEventListener('mouseup', endDrawing);
-            window.addEventListener('touchend', endDrawing);
-            
-            // Redraw on resize
-            window.addEventListener('resize', renderMatchLines);
         }
 
         function renderMatchLines() {
             if(!svgElement) return;
-            const board = document.getElementById('match-game-board');
-            if(!board) return;
-            
-            const boardRect = board.getBoundingClientRect();
+            const newBoard = document.getElementById('match-game-board');
+            const boardRect = newBoard.getBoundingClientRect();
             let svgHTML = '';
 
-            // Render established connections
             matchConnections.forEach(conn => {
-                const rightNode = document.querySelector(`.right-node[data-id="${conn.rightId}"]`);
-                const leftNode = document.querySelector(`.left-node[data-id="${conn.leftId}"]`);
+                const rightNode = newBoard.querySelector(`[data-id="${conn.rightId}"][data-side="right"]`);
+                const leftNode = newBoard.querySelector(`[data-id="${conn.leftId}"][data-side="left"]`);
                 
                 if (rightNode && leftNode) {
                     const rDot = rightNode.querySelector('.conn-dot').getBoundingClientRect();
@@ -1034,7 +994,6 @@
                     const x2 = lDot.left + lDot.width/2 - boardRect.left;
                     const y2 = lDot.top + lDot.height/2 - boardRect.top;
                     
-                    // Determine color based on validation state class
                     let lineClass = 'line-default';
                     if(rightNode.classList.contains('correct')) lineClass = 'line-correct';
                     else if(rightNode.classList.contains('wrong')) lineClass = 'line-wrong';
@@ -1043,7 +1002,6 @@
                 }
             });
 
-            // Render currently drawing line
             if (currentDrawing) {
                 svgHTML += `<line x1="${currentDrawing.startX}" y1="${currentDrawing.startY}" x2="${currentDrawing.currX}" y2="${currentDrawing.currY}" class="drawn-line line-drawing" />`;
             }
@@ -1052,53 +1010,65 @@
         }
 
         window.checkMatchGame = () => {
-            if (matchConnections.length === 0) {
-                return showToast("מתחי לפחות קו אחד לפני הבדיקה!", "bg-orange-500");
-            }
+            if (isCheckingAction) return; 
+            if (matchConnections.length === 0) return showToast("מתחי לפחות קו אחד לפני הבדיקה!", "bg-orange-500");
 
-            let allCorrect = true;
-            let checkedCount = 0;
+            isCheckingAction = true;
+            let currentCheckCorrect = 0;
+            let currentCheckTotal = matchConnections.length; 
+            let allCorrectThisRound = true;
 
-            // Clear previous states
-            document.querySelectorAll('.match-node').forEach(n => {
-                n.classList.remove('correct', 'wrong');
-            });
+            document.querySelectorAll('.match-node').forEach(n => n.classList.remove('correct', 'wrong'));
 
             matchConnections.forEach(conn => {
-                checkedCount++;
-                const rightNode = document.querySelector(`.right-node[data-id="${conn.rightId}"]`);
-                const leftNode = document.querySelector(`.left-node[data-id="${conn.leftId}"]`);
+                const rightNode = document.querySelector(`[data-id="${conn.rightId}"][data-side="right"]`);
+                const leftNode = document.querySelector(`[data-id="${conn.leftId}"][data-side="left"]`);
                 
                 if (conn.rightId === conn.leftId) {
-                    // Correct! (IDs match because they come from the same dictionary item)
                     rightNode.classList.add('correct');
                     leftNode.classList.add('correct');
+                    currentCheckCorrect++;
                 } else {
-                    // Wrong!
                     rightNode.classList.add('wrong');
                     leftNode.classList.add('wrong');
-                    allCorrect = false;
+                    allCorrectThisRound = false;
                 }
             });
 
-            renderMatchLines(); // Redraw lines to pick up new colors
+            sessionStats.total += currentCheckTotal;
+            sessionStats.correct += currentCheckCorrect;
+            updateMatchStatsUI();
 
-            const totalNodes = document.querySelectorAll('.right-node').length;
+            renderMatchLines(); 
 
-            if (allCorrect && checkedCount === totalNodes) {
-                showToast("מושלם אמה! הכל נכון! 🎉", "bg-green-500");
-                setTimeout(() => {
-                    // Refresh game mode
-                    const currentTitle = document.getElementById('match-game-title').innerText;
-                    if(currentTitle.includes('מילים')) window.startMatchGame('words');
-                    else if(currentTitle.includes('משפטים')) window.startMatchGame('sentences');
-                    else window.startMatchGame('mixed');
-                }, 2000);
-            } else if (allCorrect) {
-                showToast("מה שסימנת נכון, אבל חסרים עוד קווים!", "bg-blue-500");
+            if (allCorrectThisRound) {
+                playCorrectSound();
+                
+                const totalNodes = document.querySelectorAll('.match-node[data-side="right"]').length;
+                if (matchConnections.length === totalNodes) {
+                    showToast("מושלם! הלוח הושלם!", "bg-green-500");
+                    setTimeout(() => {
+                        isCheckingAction = false;
+                        const currentTitle = document.getElementById('match-game-title').innerText;
+                        if(currentTitle.includes('מילים')) window.startMatchGame('words');
+                        else if(currentTitle.includes('משפטים')) window.startMatchGame('sentences');
+                        else window.startMatchGame('mixed');
+                    }, 2000);
+                    return; 
+                } else {
+                    showToast("כל מה שחיברת נכון! המשיכי כך", "bg-blue-500");
+                }
             } else {
-                showToast("יש טעויות באדום, נסי לתקן אותן!", "bg-red-500");
+                playWrongSound();
+                showToast("יש טעויות, נסי לתקן אותן", "bg-red-500");
             }
+            
+            setTimeout(() => isCheckingAction = false, 1000);
+        };
+
+        window.exitMatchGameAndShowStars = () => {
+            if (sessionStats.total === 0) return window.showView('view-emma-dash');
+            triggerStarsModal(sessionStats.correct, sessionStats.total);
         };
 
     </script>
