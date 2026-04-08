@@ -11,7 +11,7 @@
         body { font-family: 'Assistant', sans-serif; background-color: #f8fafc; overflow-x: hidden; }
         .glass-panel { background: white; border-radius: 1.5rem; box-shadow: 0 10px 25px rgba(0,0,0,0.05); border: 1px solid #e2e8f0; }
         .hidden { display: none !important; }
-        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 1000; }
+        #toast-container { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); z-index: 10000; }
         .toast { padding: 1rem 1.5rem; border-radius: 1rem; color: white; font-weight: bold; opacity: 0; transition: 0.3s; transform: translateY(-20px); text-align: center; }
         .toast.show { opacity: 1; transform: translateY(0); }
         .tab-active { border-bottom: 4px solid #4f46e5; color: #4f46e5; font-weight: bold; }
@@ -47,12 +47,14 @@
         .line-wrong { stroke: #EF4444; }
         @keyframes dash { to { stroke-dashoffset: -16; } }
 
-        /* Sidebar active state */
-        .folder-active { background-color: #eff6ff; border-right: 4px solid #3b82f6; }
-
         /* Stars Animation */
         .star-anim { opacity: 0; transform: scale(0.5) rotate(-30deg); transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
         .star-anim.show { opacity: 1; transform: scale(1) rotate(0deg); }
+
+        /* Global Timer */
+        #global-timer-widget { transition: all 0.3s; }
+        #global-timer-widget.pulse { animation: pulseRed 1s infinite; }
+        @keyframes pulseRed { 0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.7); } 70% { box-shadow: 0 0 0 10px rgba(239, 68, 68, 0); } 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0); } }
     </style>
 </head>
 <body class="min-h-screen p-2 md:p-6 flex flex-col items-center text-gray-800">
@@ -60,9 +62,40 @@
     <div id="toast-container"></div>
     <div id="connection-status" class="status-offline shadow-md"><i class="fas fa-wifi"></i> מתחבר לשרת...</div>
 
+    <!-- Global Timer Widget (Hidden by default) -->
+    <div id="global-timer-widget" class="fixed top-4 left-4 z-[9990] hidden">
+        <!-- State 1: Button -->
+        <div id="timer-btn-state">
+            <button onclick="window.openTimerSetup()" class="bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 py-3 rounded-2xl shadow-xl transition active:scale-95 flex items-center gap-2">
+                טיימר <i class="fas fa-stopwatch text-xl"></i>
+            </button>
+        </div>
+        <!-- State 2: Setup -->
+        <div id="timer-setup-state" class="hidden bg-white p-4 rounded-2xl shadow-2xl border-2 border-indigo-100 flex flex-col items-center">
+            <h4 class="font-bold text-gray-700 mb-2 text-sm">כיוון טיימר</h4>
+            <div class="flex gap-2 items-center text-xl mb-4" dir="ltr">
+                <input type="number" id="timer-m" class="w-16 border-2 border-gray-200 focus:border-indigo-400 outline-none rounded-lg p-2 text-center" placeholder="Min" min="0">
+                <span class="font-black text-gray-400">:</span>
+                <input type="number" id="timer-s" class="w-16 border-2 border-gray-200 focus:border-indigo-400 outline-none rounded-lg p-2 text-center" placeholder="Sec" min="0" max="59">
+            </div>
+            <div class="flex gap-2 w-full">
+                <button onclick="window.startTimer()" class="flex-1 bg-green-500 text-white px-3 py-2 rounded-xl font-bold shadow hover:bg-green-600 transition">התחל</button>
+                <button onclick="window.closeTimerSetup()" class="flex-1 bg-gray-200 text-gray-700 px-3 py-2 rounded-xl font-bold hover:bg-gray-300 transition">בטל</button>
+            </div>
+        </div>
+        <!-- State 3: Running -->
+        <div id="timer-running-state" class="hidden bg-gray-900 text-white p-3 px-4 rounded-2xl shadow-2xl flex items-center gap-4 border border-gray-700">
+            <div id="timer-display" class="text-3xl font-mono font-bold tracking-wider text-green-400" dir="ltr">00:00</div>
+            <div class="flex gap-3 text-xl">
+                <button onclick="window.toggleTimerPause()" id="timer-pause-btn" class="text-yellow-400 hover:text-yellow-300 transition hover:scale-110"><i class="fas fa-pause"></i></button>
+                <button onclick="window.stopTimer()" class="text-red-400 hover:text-red-300 transition hover:scale-110"><i class="fas fa-square"></i></button>
+            </div>
+        </div>
+    </div>
+
     <div class="w-full max-w-6xl">
         <header class="text-center mb-6">
-            <h1 class="text-4xl md:text-5xl font-black text-pink-500 mb-2 drop-shadow-sm">האנגלית של אמה</h1>
+            <h1 class="text-4xl md:text-5xl font-black text-red-500 mb-2 drop-shadow-sm">האנגלית של אמה</h1>
             <p class="text-gray-500 font-bold text-lg">לומדים, משחקים ומתפתחים</p>
         </header>
 
@@ -74,7 +107,7 @@
                     <i class="fas fa-user-cog text-4xl"></i>
                     <span>גיא (מנהל)</span>
                 </button>
-                <button onclick="window.showView('view-emma-dash')" class="bg-pink-500 text-white p-6 rounded-2xl font-bold text-xl hover:bg-pink-600 transition shadow-lg flex flex-col items-center gap-3">
+                <button onclick="window.showView('view-emma-dash')" class="bg-red-500 text-white p-6 rounded-2xl font-bold text-xl hover:bg-red-600 transition shadow-lg flex flex-col items-center gap-3">
                     <i class="fas fa-child text-4xl"></i>
                     <span>אמה (שחקנית)</span>
                 </button>
@@ -216,8 +249,8 @@
         <!-- דאשבורד אמה -->
         <div id="view-emma-dash" class="hidden space-y-6 max-w-4xl mx-auto w-full">
             <div class="glass-panel p-6 text-center relative overflow-hidden">
-                <div class="absolute -top-10 -right-10 text-pink-100 opacity-50"><i class="fas fa-star text-9xl"></i></div>
-                <div class="absolute -bottom-10 -left-10 text-pink-100 opacity-50"><i class="fas fa-heart text-9xl"></i></div>
+                <div class="absolute -top-10 -right-10 text-red-100 opacity-50"><i class="fas fa-star text-9xl"></i></div>
+                <div class="absolute -bottom-10 -left-10 text-red-100 opacity-50"><i class="fas fa-heart text-9xl"></i></div>
                 
                 <button onclick="window.showView('view-selection')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition z-10"><i class="fas fa-arrow-right"></i> חזרה</button>
                 
@@ -226,10 +259,10 @@
                     <span id="emma-dash-stars">0</span> <i class="fas fa-star text-yellow-500"></i>
                 </div>
 
-                <h2 class="text-3xl md:text-4xl font-black text-pink-500 mb-6 mt-10 relative z-10">היי אמה! מה בא לך לעשות?</h2>
+                <h2 class="text-3xl md:text-4xl font-black text-red-500 mb-6 mt-10 relative z-10">היי אמה! מה בא לך לעשות?</h2>
                 
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4 relative z-10 mb-6">
-                    <div class="bg-white p-4 rounded-2xl border-2 border-pink-100 shadow-sm flex flex-col gap-2">
+                    <div class="bg-white p-4 rounded-2xl border-2 border-red-100 shadow-sm flex flex-col gap-2">
                         <h3 class="font-bold text-gray-500 text-sm">תרגול כתיבה:</h3>
                         <button onclick="window.startTypingPractice('words')" class="bg-blue-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-keyboard"></i> מילים
@@ -242,19 +275,24 @@
                         </button>
                     </div>
 
-                    <div class="bg-white p-4 rounded-2xl border-2 border-pink-100 shadow-sm flex flex-col gap-2">
+                    <div class="bg-white p-4 rounded-2xl border-2 border-red-100 shadow-sm flex flex-col gap-2">
                         <h3 class="font-bold text-gray-500 text-sm">משחק מתיחת קווים:</h3>
-                        <button onclick="window.startMatchGame('words')" class="bg-emerald-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                        <button onclick="window.openMatchSetup('words')" class="bg-emerald-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-project-diagram"></i> מילים
                         </button>
-                        <button onclick="window.startMatchGame('sentences')" class="bg-teal-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                        <button onclick="window.openMatchSetup('sentences')" class="bg-teal-400 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-project-diagram"></i> משפטים
                         </button>
-                        <button onclick="window.startMatchGame('mixed')" class="bg-cyan-500 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
+                        <button onclick="window.openMatchSetup('mixed')" class="bg-cyan-500 text-white py-3 rounded-xl font-bold text-lg shadow hover:scale-105 transition flex items-center justify-center gap-2">
                             <i class="fas fa-random"></i> מילים + משפטים
                         </button>
                     </div>
                 </div>
+
+                <!-- Shop Button -->
+                <button onclick="window.openShopModal()" class="relative z-10 w-full mt-2 bg-gradient-to-r from-yellow-400 to-yellow-500 text-white py-4 rounded-2xl font-black text-2xl shadow-xl hover:scale-[1.02] transition flex items-center justify-center gap-3 border-b-4 border-yellow-600">
+                    <i class="fas fa-store"></i> חנות הכוכבים של אמה <i class="fas fa-star text-yellow-200"></i>
+                </button>
             </div>
             
             <div class="glass-panel p-6">
@@ -267,18 +305,121 @@
             </div>
         </div>
 
+        <!-- Setup Match Modal -->
+        <div id="view-match-setup" class="hidden fixed inset-0 bg-white/95 backdrop-blur-sm z-[2000] flex flex-col items-center justify-center text-center p-6">
+            <h2 class="text-4xl font-black text-red-500 mb-6 drop-shadow">כמה פריטים נרצה לחבר?</h2>
+            <div class="bg-white p-8 rounded-3xl shadow-2xl border border-gray-100 flex flex-col items-center">
+                <input type="number" id="match-count-input" class="w-32 p-4 text-center text-4xl font-black border-4 border-red-100 focus:border-red-400 rounded-2xl mb-8 outline-none text-gray-700" value="5" min="2">
+                <div class="flex gap-4 w-full">
+                    <button onclick="window.confirmMatchGame()" class="flex-1 bg-green-500 text-white px-8 py-4 rounded-2xl font-bold text-2xl shadow-lg hover:bg-green-600 transition active:scale-95">התחל!</button>
+                    <button onclick="window.closeMatchSetup()" class="bg-gray-200 text-gray-600 px-6 py-4 rounded-2xl font-bold text-xl hover:bg-gray-300 transition">ביטול</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Shop Modal -->
+        <div id="view-shop-modal" class="hidden fixed inset-0 bg-white/95 backdrop-blur-sm z-[2000] flex flex-col items-center justify-center text-center p-4 md:p-6 overflow-y-auto">
+            <div class="bg-white max-w-4xl w-full rounded-3xl shadow-2xl border-4 border-yellow-200 p-6 md:p-10 relative mt-10 md:mt-0">
+                <button onclick="window.closeShopModal()" class="absolute top-4 right-4 md:top-6 md:right-6 text-gray-400 hover:text-gray-600 transition text-2xl"><i class="fas fa-times"></i></button>
+                
+                <h2 class="text-4xl md:text-5xl font-black text-yellow-500 mb-2 drop-shadow-sm"><i class="fas fa-store"></i> חנות הכוכבים</h2>
+                <div class="text-lg font-bold text-gray-500 mb-8 bg-yellow-50 inline-block px-6 py-2 rounded-full border border-yellow-100">
+                    הכוכבים שלך: <span id="shop-current-stars" class="text-yellow-600 text-xl">0</span> <i class="fas fa-star text-yellow-400"></i>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8 text-right">
+                    
+                    <!-- Item 1: Timer -->
+                    <div class="bg-gray-50 border-2 border-gray-100 p-6 rounded-2xl relative overflow-hidden flex flex-col h-full">
+                        <div class="absolute -left-6 -top-6 text-indigo-100 opacity-50"><i class="fas fa-stopwatch text-9xl"></i></div>
+                        <h3 class="text-2xl font-black text-indigo-600 mb-2 relative z-10">טיימר</h3>
+                        <p class="text-gray-600 mb-4 relative z-10 flex-1">כפתור קסם שמוסיף שעון עצר לכל המסכים! ניתן לכוון אותו כדי לאתגר את עצמך בזמן התרגול.</p>
+                        <div id="shop-item-timer-status" class="relative z-10 mt-auto">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Item 2: Star Upgrade -->
+                    <div class="bg-gray-50 border-2 border-gray-100 p-6 rounded-2xl relative overflow-hidden flex flex-col h-full">
+                        <div class="absolute -left-6 -top-6 text-yellow-100 opacity-50"><i class="fas fa-arrow-up text-9xl"></i></div>
+                        <h3 class="text-2xl font-black text-yellow-600 mb-2 relative z-10">שדרוג כוכבים משוגע</h3>
+                        <p class="text-gray-600 mb-4 relative z-10 flex-1">קנייה חד-פעמית שתכפיל ותשדרג את כל הכוכבים שתקבלי בתרגול הבא שתסיימי!</p>
+                        <div id="shop-item-upgrade-status" class="relative z-10 mt-auto">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+
+                    <!-- Item 3: Custom Recording (Hidden if timer not owned) -->
+                    <div id="shop-item-recording-card" class="hidden bg-gray-50 border-2 border-gray-100 p-6 rounded-2xl relative overflow-hidden flex flex-col h-full md:col-span-2">
+                        <div class="absolute left-0 top-0 text-red-100 opacity-30"><i class="fas fa-microphone-alt text-9xl"></i></div>
+                        <h3 class="text-2xl font-black text-red-500 mb-2 relative z-10">הקלטה לטיימר</h3>
+                        <p class="text-gray-600 mb-4 relative z-10">הקליטי בעצמך את מה שהטיימר יגיד כשהוא מסתיים! אפשר לקנות כמה הקלטות שרוצים (כל אחת עולה 15 כוכבים).</p>
+                        
+                        <div class="relative z-10 mt-auto flex flex-col sm:flex-row gap-4 items-center bg-white p-4 rounded-xl border border-gray-200">
+                            <button onclick="window.openRecordingModal()" class="w-full sm:w-auto bg-red-500 hover:bg-red-600 text-white font-bold py-3 px-6 rounded-xl shadow transition flex items-center justify-center gap-2">
+                                <i class="fas fa-plus"></i> הקליטי צליל חדש (15 <i class="fas fa-star text-yellow-300"></i>)
+                            </button>
+                            
+                            <div class="flex-1 w-full text-center sm:text-right">
+                                <label class="block text-xs font-bold text-gray-400 mb-1">הצליל הפעיל עכשיו בטיימר:</label>
+                                <select id="shop-active-sound-select" onchange="window.changeTimerSound(this.value)" class="w-full sm:w-auto border-2 border-gray-200 rounded-lg p-2 font-bold text-gray-700 outline-none focus:border-red-400">
+                                    <option value="default">צליל צפצוף רגיל</option>
+                                    <!-- Dynamic options -->
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <p class="text-gray-400 font-bold mt-8 italic text-lg">עוד פריטים יבואו בהמשך...</p>
+            </div>
+        </div>
+
+        <!-- Recording Modal -->
+        <div id="view-recording-modal" class="hidden fixed inset-0 bg-black/80 z-[3000] flex flex-col items-center justify-center text-center p-6">
+            <div class="bg-white p-8 rounded-3xl shadow-2xl max-w-md w-full relative">
+                <button onclick="window.closeRecordingModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 transition text-xl"><i class="fas fa-times"></i></button>
+                <h3 class="text-3xl font-black text-red-500 mb-6">הקלטה חדשה</h3>
+                
+                <div id="recording-controls" class="space-y-6">
+                    <div id="recording-indicator" class="hidden mx-auto w-16 h-16 bg-red-500 rounded-full animate-pulse flex items-center justify-center text-white mb-4">
+                        <i class="fas fa-microphone"></i>
+                    </div>
+
+                    <button id="btn-start-record" onclick="window.startRecording()" class="w-full bg-blue-500 text-white py-4 rounded-xl font-bold text-xl shadow hover:bg-blue-600 transition">
+                        <i class="fas fa-circle text-red-200"></i> התחלי להקליט
+                    </button>
+                    
+                    <button id="btn-stop-record" onclick="window.stopRecording()" class="hidden w-full bg-red-500 text-white py-4 rounded-xl font-bold text-xl shadow hover:bg-red-600 transition">
+                        <i class="fas fa-stop"></i> עצרי הקלטה
+                    </button>
+
+                    <div id="recording-preview-area" class="hidden space-y-4 pt-4 border-t border-gray-100">
+                        <p class="font-bold text-green-600">ההקלטה מוכנה!</p>
+                        <button onclick="window.playPreviewRecording()" class="w-full bg-gray-100 text-gray-700 py-3 rounded-xl font-bold shadow hover:bg-gray-200 transition">
+                            <i class="fas fa-play"></i> שמעי את התוצאה
+                        </button>
+                        <button onclick="window.saveAndBuyRecording()" class="w-full bg-yellow-400 text-white py-4 rounded-xl font-black text-xl shadow-lg hover:bg-yellow-500 transition border-b-4 border-yellow-600">
+                            אשרי וקני (15 כוכבים)
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- תרגול כתיבה -->
         <div id="view-typing-practice" class="glass-panel p-6 md:p-10 text-center hidden w-full max-w-2xl mx-auto">
             <button onclick="window.exitPracticeAndShowStars()" class="text-gray-400 block mb-6 hover:text-gray-600 transition font-bold"><i class="fas fa-arrow-right"></i> סיים תרגול (קבלת כוכבים)</button>
             <div id="practice-content">
-                <div class="mb-4 inline-block px-4 py-1 rounded-full bg-pink-100 text-sm font-bold text-pink-600 border border-pink-200 shadow-sm" id="practice-type-label"></div>
+                <div class="mb-4 inline-block px-4 py-1 rounded-full bg-red-100 text-sm font-bold text-red-600 border border-red-200 shadow-sm" id="practice-type-label"></div>
                 <h2 id="practice-q" class="text-3xl md:text-5xl font-black mb-8 text-gray-800 leading-tight">...</h2>
-                <input type="text" id="practice-input" dir="ltr" autocomplete="off" class="w-full p-4 md:p-6 border-4 border-gray-100 rounded-2xl text-center text-2xl md:text-3xl mb-6 focus:outline-none focus:border-pink-400 transition text-gray-800 font-bold" placeholder="כתבי כאן באנגלית...">
+                <input type="text" id="practice-input" dir="ltr" autocomplete="off" class="w-full p-4 md:p-6 border-4 border-gray-100 rounded-2xl text-center text-2xl md:text-3xl mb-6 focus:outline-none focus:border-red-400 transition text-gray-800 font-bold" placeholder="כתבי כאן באנגלית...">
                 <button onclick="window.checkTypingAnswer()" id="btn-check-typing" class="w-full bg-green-500 text-white py-5 rounded-2xl font-black text-2xl shadow-lg active:scale-95 transition hover:bg-green-600">בדקי תשובה!</button>
             </div>
             <div class="mt-4 text-sm font-bold text-gray-400 flex justify-between">
-                <span>תשובות נכונות: <span id="typing-correct-count" class="text-green-500">0</span></span>
-                <span>סה"כ שאלות: <span id="typing-total-count">0</span></span>
+                <span>שאלות שענית נכון: <span id="typing-correct-count" class="text-green-500">0</span></span>
+                <span>סה"כ ניסיונות: <span id="typing-total-count">0</span></span>
             </div>
         </div>
 
@@ -286,7 +427,7 @@
         <div id="view-match-game" class="glass-panel p-4 md:p-8 hidden w-full max-w-5xl mx-auto flex flex-col h-[85vh]">
             <div class="flex justify-between items-center mb-4 shrink-0">
                 <button onclick="window.exitMatchGameAndShowStars()" class="text-gray-400 hover:text-gray-600 transition font-bold text-sm md:text-base"><i class="fas fa-arrow-right"></i> סיום (קבלת כוכבים)</button>
-                <div class="text-lg md:text-2xl font-black text-pink-500 text-center" id="match-game-title">מתיחת קווים</div>
+                <div class="text-lg md:text-2xl font-black text-red-500 text-center" id="match-game-title">מתיחת קווים</div>
                 <button onclick="window.checkMatchGame()" id="btn-check-match" class="bg-green-500 text-white px-4 py-2 md:px-6 rounded-xl font-bold shadow hover:bg-green-600 transition active:scale-95">בדיקה <i class="fas fa-check"></i></button>
             </div>
 
@@ -312,14 +453,22 @@
 
         <!-- מסך כוכבים (סיום אימון) -->
         <div id="view-stars-modal" class="hidden fixed inset-0 bg-white/95 backdrop-blur-sm z-[2000] flex flex-col items-center justify-center text-center p-6">
-            <h2 class="text-4xl md:text-6xl font-black text-pink-500 mb-8 drop-shadow">כל הכבוד אמה!</h2>
+            <h2 class="text-4xl md:text-6xl font-black text-red-500 mb-8 drop-shadow">כל הכבוד אמה!</h2>
             
-            <div class="flex gap-4 justify-center mb-8 h-32" id="stars-display-container">
+            <div class="flex gap-4 justify-center mb-6 h-32" id="stars-display-container">
                 <i class="fas fa-star text-6xl text-gray-200 star-anim" id="star-1"></i>
                 <i class="fas fa-star text-8xl text-gray-200 star-anim relative -top-4" id="star-2"></i>
                 <i class="fas fa-star text-6xl text-gray-200 star-anim" id="star-3"></i>
             </div>
             
+            <div id="stars-upgrade-announcement" class="hidden mb-4">
+                <span class="bg-yellow-100 text-yellow-600 font-black px-6 py-2 rounded-full border-2 border-yellow-300 text-xl animate-bounce inline-block">
+                    שדרוג כוכבים פעיל! 🚀
+                </span>
+            </div>
+
+            <p id="stars-earned-text" class="text-3xl font-black text-yellow-500 mb-6 hidden">+0 כוכבים!</p>
+
             <p class="text-2xl font-bold text-gray-700 mb-2" id="stars-message">בודק תוצאות...</p>
             <p class="text-lg text-gray-500 mb-10 font-bold" dir="ltr"><span id="stars-correct-num">0</span> / <span id="stars-total-num">0</span> Correct</p>
 
@@ -354,6 +503,7 @@
         window.emmaWords = {};
         window.emmaSentences = {};
         window.emmaTotalStars = 0;
+        window.emmaShop = { timerOwned: false, upgradeOwned: false, recordings: [], selectedSound: 'default' };
         
         // --- ADMIN STATE ---
         let activeAdminTabId = null;
@@ -367,12 +517,18 @@
         let practiceQueue = [];
         let sessionStats = { correct: 0, total: 0 };
         let isCheckingAction = false;
+        let attemptsOnCurrentWord = 0;
         
         // --- MATCH GAME STATE ---
         let matchConnections = [];
         let currentDrawing = null; 
         let svgElement = document.getElementById('lines-svg');
-        let matchBoardContainer = document.getElementById('match-scroll-container');
+        let currentMatchMode = null;
+
+        // --- TIMER STATE ---
+        let timerInterval = null;
+        let timerSecondsRemaining = 0;
+        let isTimerPaused = false;
 
         // --- AUDIO ENGINE ---
         let audioCtx = null;
@@ -395,16 +551,9 @@
             osc.stop(audioCtx.currentTime + duration);
         }
 
-        function playCorrectSound() {
-            initAudio();
-            playTone(523.25, 'sine', 0.1); // C5
-            setTimeout(() => playTone(659.25, 'sine', 0.2), 100); // E5
-        }
-
-        function playWrongSound() {
-            initAudio();
-            playTone(200, 'triangle', 0.3); // Low tone
-        }
+        function playCorrectSound() { initAudio(); playTone(523.25, 'sine', 0.1); setTimeout(() => playTone(659.25, 'sine', 0.2), 100); }
+        function playWrongSound() { initAudio(); playTone(200, 'triangle', 0.3); }
+        function playTimerBeep() { initAudio(); playTone(440, 'sine', 0.5); setTimeout(() => playTone(660, 'sine', 0.5), 500); setTimeout(() => playTone(880, 'sine', 0.5), 1000); }
 
         // --- FIREBASE LISTENERS ---
         const connectionStatus = document.getElementById('connection-status');
@@ -416,58 +565,37 @@
                 connectionStatus.className = 'status-online shadow-md';
                 connectionStatus.innerHTML = '<i class="fas fa-check-circle"></i> מחובר (אמה)';
                 
-                onValue(ref(db, 'emma_tabs'), (snapshot) => { 
-                    window.emmaTabs = snapshot.val() || {}; 
-                    renderGuyTabs(); 
-                    renderEmmaDash(); 
-                });
-                
-                onValue(ref(db, 'emma_words'), (snapshot) => { 
-                    window.emmaWords = snapshot.val() || {}; 
-                    if (activeAdminTabId) { renderGuyWords(); renderBuilderVocab(); } 
-                    renderEmmaDash(); 
-                });
-                
-                onValue(ref(db, 'emma_sentences'), (snapshot) => { 
-                    window.emmaSentences = snapshot.val() || {}; 
-                    if (activeAdminTabId) { renderGuySentences(); } 
-                    renderEmmaDash(); 
-                });
-                
+                onValue(ref(db, 'emma_tabs'), (snapshot) => { window.emmaTabs = snapshot.val() || {}; renderGuyTabs(); renderEmmaDash(); });
+                onValue(ref(db, 'emma_words'), (snapshot) => { window.emmaWords = snapshot.val() || {}; if (activeAdminTabId) { renderGuyWords(); renderBuilderVocab(); } renderEmmaDash(); });
+                onValue(ref(db, 'emma_sentences'), (snapshot) => { window.emmaSentences = snapshot.val() || {}; if (activeAdminTabId) { renderGuySentences(); } renderEmmaDash(); });
                 onValue(ref(db, 'emma_stats/stars'), (snapshot) => {
                     window.emmaTotalStars = snapshot.val() || 0;
                     document.getElementById('emma-dash-stars').innerText = window.emmaTotalStars;
                     document.getElementById('admin-emma-stars').innerText = window.emmaTotalStars;
+                    if(document.getElementById('shop-current-stars')) document.getElementById('shop-current-stars').innerText = window.emmaTotalStars;
+                });
+                onValue(ref(db, 'emma_shop'), (snapshot) => {
+                    window.emmaShop = { timerOwned: false, upgradeOwned: false, recordings: [], selectedSound: 'default', ...(snapshot.val() || {}) };
+                    updateShopUI();
+                    if(window.emmaShop.timerOwned && document.getElementById('global-timer-widget').classList.contains('hidden')) {
+                        document.getElementById('global-timer-widget').classList.remove('hidden');
+                    }
                 });
             }
         });
 
         // --- UTILITIES ---
-        function removeNikudAndPunctuation(text) {
-            return text ? text.replace(/[\u0591-\u05C7]/g, "").replace(/[^\w\sא-ת]/g, '').toLowerCase().replace(/\s+/g, ' ').trim() : "";
-        }
-
+        function removeNikudAndPunctuation(text) { return text ? text.replace(/[\u0591-\u05C7]/g, "").replace(/[^\w\sא-ת]/g, '').toLowerCase().replace(/\s+/g, ' ').trim() : ""; }
         function showToast(msg, color) {
             const container = document.getElementById('toast-container');
-            const t = document.createElement('div');
-            t.className = `toast show ${color} shadow-lg`;
-            t.innerText = msg;
-            container.appendChild(t);
-            setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
+            const t = document.createElement('div'); t.className = `toast show ${color} shadow-lg`; t.innerText = msg;
+            container.appendChild(t); setTimeout(() => { t.classList.remove('show'); setTimeout(() => t.remove(), 300); }, 3000);
         }
-
         function shuffleArray(array) {
             let curId = array.length;
-            while (0 !== curId) {
-                let randId = Math.floor(Math.random() * curId);
-                curId -= 1;
-                let tmp = array[curId];
-                array[curId] = array[randId];
-                array[randId] = tmp;
-            }
+            while (0 !== curId) { let randId = Math.floor(Math.random() * curId); curId -= 1; let tmp = array[curId]; array[curId] = array[randId]; array[randId] = tmp; }
             return array;
         }
-
         window.showView = (id) => {
             const views = ['view-selection', 'view-guy-login', 'view-guy-dash', 'view-emma-dash', 'view-typing-practice', 'view-match-game', 'view-stars-modal'];
             views.forEach(v => document.getElementById(v).classList.add('hidden'));
@@ -475,188 +603,31 @@
             if(id === 'view-match-game') setTimeout(renderMatchLines, 100); 
         };
 
-        // --- ADMIN (GUY) LOGIC ---
-        window.verifyGuy = () => {
-            if (document.getElementById('guy-password').value === '5312') {
-                window.showView('view-guy-dash');
-                document.getElementById('guy-password').value = "";
-            } else showToast('סיסמה שגויה', 'bg-red-500');
-        };
-
-        window.adminChangeStars = (amount) => {
-            set(ref(db, 'emma_stats/stars'), Math.max(0, window.emmaTotalStars + amount));
-        };
-
-        window.createTab = () => {
-            const nameInput = document.getElementById('new-tab-name');
-            const name = nameInput.value.trim();
-            if (!name) return showToast("יש להזין שם לכרטיסייה", "bg-orange-500");
-            const id = 'tab_' + Date.now();
-            set(ref(db, 'emma_tabs/' + id), { id, name, isActive: true, createdAt: Date.now() }).then(() => { nameInput.value = ""; window.selectTab(id); });
-        };
-
-        window.toggleTabActive = (e, id, status) => { 
-            e.stopPropagation(); 
-            set(ref(db, `emma_tabs/${id}/isActive`), !status); 
-        };
-
-        window.deleteTab = async (e, id) => {
-            e.stopPropagation();
-            if (!confirm("האם למחוק?")) return;
-            Object.values(window.emmaWords).filter(w=>w.tabId===id).forEach(w=>remove(ref(db, `emma_words/${w.id}`)));
-            Object.values(window.emmaSentences).filter(s=>s.tabId===id).forEach(s=>remove(ref(db, `emma_sentences/${s.id}`)));
-            await remove(ref(db, `emma_tabs/${id}`));
-            if(activeAdminTabId===id) { 
-                activeAdminTabId=null; 
-                document.getElementById('no-tab-selected').classList.remove('hidden'); 
-                document.getElementById('tab-content-area').classList.add('hidden'); 
-                renderGuyTabs(); 
-            }
-        };
-
-        window.editTabName = (e, id) => { 
-            e.stopPropagation(); 
-            const n = prompt("שם חדש:", window.emmaTabs[id].name); 
-            if(n) set(ref(db, `emma_tabs/${id}/name`), n.trim()); 
-        };
-
-        window.selectTab = (id) => {
-            activeAdminTabId = id; 
-            renderGuyTabs();
-            document.getElementById('no-tab-selected').classList.add('hidden'); 
-            document.getElementById('tab-content-area').classList.remove('hidden');
-            document.getElementById('current-tab-title').innerText = window.emmaTabs[id].name;
-            window.cancelWordEdit(); 
-            window.cancelSentenceEdit(); 
-            window.switchGuyTab('words');
-            renderGuyWords(); 
-            renderGuySentences(); 
-            renderBuilderVocab();
-        };
-
-        function renderGuyTabs() {
-            const list = Object.values(window.emmaTabs).sort((a, b) => a.createdAt - b.createdAt);
-            const container = document.getElementById('guy-tabs-list');
-            if(list.length===0 && !activeAdminTabId) { 
-                document.getElementById('no-tab-selected').classList.remove('hidden'); 
-                document.getElementById('tab-content-area').classList.add('hidden'); 
-            }
-            container.innerHTML = list.map(t => `
-                <div class="p-3 border-b flex flex-col gap-2 cursor-pointer transition ${activeAdminTabId === t.id ? 'folder-active' : 'hover:bg-gray-100'}" onclick="window.selectTab('${t.id}')">
-                    <div class="flex justify-between items-center"><span class="font-bold truncate">${t.name}</span><div class="flex gap-2 text-gray-400"><button onclick="window.editTabName(event, '${t.id}')" class="hover:text-blue-500"><i class="fas fa-edit"></i></button><button onclick="window.deleteTab(event, '${t.id}')" class="hover:text-red-500"><i class="fas fa-trash"></i></button></div></div>
-                    <div class="flex justify-between items-center text-xs mt-1"><span class="${t.isActive ? 'text-green-600' : 'text-gray-400'} font-bold">${t.isActive ? 'מופעל לאמה' : 'מושבת'}</span><div class="relative inline-block w-10 h-5 align-middle select-none transition duration-200 ease-in" onclick="event.stopPropagation()"><input type="checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer z-10" ${t.isActive ? 'checked' : ''} onchange="window.toggleTabActive(event, '${t.id}', ${t.isActive})"/><label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label></div></div>
-                </div>`).join('');
-        }
-
-        window.switchGuyTab = (tab) => {
-            const isWords = tab === 'words';
-            document.getElementById('btn-tab-words').className = isWords ? 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-blue-600 transition' : 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition';
-            document.getElementById('btn-tab-sentences').className = !isWords ? 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-purple-600 transition' : 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition';
-            document.getElementById('guy-content-words').classList.toggle('hidden', !isWords); 
-            document.getElementById('guy-content-sentences').classList.toggle('hidden', isWords);
-        };
-
-        window.saveWord = () => {
-            const heb = document.getElementById('edit-hebrew').value.trim(); 
-            const eng = document.getElementById('edit-english').value.trim();
-            if(!heb||!eng) return showToast("מלא הכל", "bg-orange-500");
-            const id = editingWordId || ('w_' + Date.now());
-            set(ref(db, `emma_words/${id}`), { id, tabId: activeAdminTabId, hebrew: heb, english: eng }).then(() => { window.cancelWordEdit(); showToast("נשמר","bg-green-500"); });
-        };
-
-        window.editWord = (id) => {
-            const w = window.emmaWords[id]; 
-            editingWordId = id;
-            document.getElementById('edit-hebrew').value = w.hebrew; 
-            document.getElementById('edit-english').value = w.english;
-            document.getElementById('btn-cancel-word').classList.remove('hidden'); 
-            document.getElementById('btn-save-word').innerText = "עדכן מילה"; 
-            document.getElementById('btn-save-word').className="flex-1 bg-blue-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-blue-600 transition";
-        };
-
-        window.cancelWordEdit = () => { 
-            editingWordId = null; 
-            document.getElementById('edit-hebrew').value = ""; 
-            document.getElementById('edit-english').value = ""; 
-            document.getElementById('btn-cancel-word').classList.add('hidden'); 
-            document.getElementById('btn-save-word').innerText = "שמור מילה"; 
-            document.getElementById('btn-save-word').className="flex-1 bg-green-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-green-600 transition"; 
-        };
-
-        window.deleteWord = (id) => { 
-            if(confirm("למחוק?")) remove(ref(db, `emma_words/${id}`)); 
-        };
-
-        function renderGuyWords() {
-            const list = Object.values(window.emmaWords).filter(w=>w.tabId===activeAdminTabId).reverse();
-            document.getElementById('words-count').innerText = list.length;
-            document.getElementById('guy-words-list').innerHTML = list.length===0?'<div class="col-span-full text-center text-gray-400 py-4">אין מילים</div>':list.map(w=>`<div class="flex items-center justify-between p-3 border rounded-xl bg-white shadow-sm"><div class="text-right flex-1"><div class="font-bold">${w.hebrew}</div><div class="text-sm text-blue-600 font-bold" dir="ltr">${w.english}</div></div><div class="flex gap-1"><button onclick="window.editWord('${w.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="window.deleteWord('${w.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button></div></div>`).join('');
-        }
-
+        // --- ADMIN LOGIC (Omitted repeats, standard functionality remains) ---
+        window.verifyGuy = () => { if (document.getElementById('guy-password').value === '5312') { window.showView('view-guy-dash'); document.getElementById('guy-password').value = ""; } else showToast('סיסמה שגויה', 'bg-red-500'); };
+        window.adminChangeStars = (amount) => { set(ref(db, 'emma_stats/stars'), Math.max(0, window.emmaTotalStars + amount)); };
+        window.createTab = () => { const name = document.getElementById('new-tab-name').value.trim(); if (!name) return showToast("יש להזין שם", "bg-orange-500"); const id = 'tab_' + Date.now(); set(ref(db, 'emma_tabs/' + id), { id, name, isActive: true, createdAt: Date.now() }).then(() => { document.getElementById('new-tab-name').value = ""; window.selectTab(id); }); };
+        window.toggleTabActive = (e, id, status) => { e.stopPropagation(); set(ref(db, `emma_tabs/${id}/isActive`), !status); };
+        window.deleteTab = async (e, id) => { e.stopPropagation(); if (!confirm("האם למחוק?")) return; Object.values(window.emmaWords).filter(w=>w.tabId===id).forEach(w=>remove(ref(db, `emma_words/${w.id}`))); Object.values(window.emmaSentences).filter(s=>s.tabId===id).forEach(s=>remove(ref(db, `emma_sentences/${s.id}`))); await remove(ref(db, `emma_tabs/${id}`)); if(activeAdminTabId===id) { activeAdminTabId=null; document.getElementById('no-tab-selected').classList.remove('hidden'); document.getElementById('tab-content-area').classList.add('hidden'); renderGuyTabs(); } };
+        window.editTabName = (e, id) => { e.stopPropagation(); const n = prompt("שם חדש:", window.emmaTabs[id].name); if(n) set(ref(db, `emma_tabs/${id}/name`), n.trim()); };
+        window.selectTab = (id) => { activeAdminTabId = id; renderGuyTabs(); document.getElementById('no-tab-selected').classList.add('hidden'); document.getElementById('tab-content-area').classList.remove('hidden'); document.getElementById('current-tab-title').innerText = window.emmaTabs[id].name; window.cancelWordEdit(); window.cancelSentenceEdit(); window.switchGuyTab('words'); renderGuyWords(); renderGuySentences(); renderBuilderVocab(); };
+        function renderGuyTabs() { const list = Object.values(window.emmaTabs).sort((a, b) => a.createdAt - b.createdAt); const container = document.getElementById('guy-tabs-list'); if(list.length===0 && !activeAdminTabId) { document.getElementById('no-tab-selected').classList.remove('hidden'); document.getElementById('tab-content-area').classList.add('hidden'); } container.innerHTML = list.map(t => `<div class="p-3 border-b flex flex-col gap-2 cursor-pointer transition ${activeAdminTabId === t.id ? 'folder-active' : 'hover:bg-gray-100'}" onclick="window.selectTab('${t.id}')"><div class="flex justify-between items-center"><span class="font-bold truncate">${t.name}</span><div class="flex gap-2 text-gray-400"><button onclick="window.editTabName(event, '${t.id}')" class="hover:text-blue-500"><i class="fas fa-edit"></i></button><button onclick="window.deleteTab(event, '${t.id}')" class="hover:text-red-500"><i class="fas fa-trash"></i></button></div></div><div class="flex justify-between items-center text-xs mt-1"><span class="${t.isActive ? 'text-green-600' : 'text-gray-400'} font-bold">${t.isActive ? 'מופעל לאמה' : 'מושבת'}</span><div class="relative inline-block w-10 h-5 align-middle select-none transition duration-200 ease-in" onclick="event.stopPropagation()"><input type="checkbox" class="toggle-checkbox absolute block w-5 h-5 rounded-full bg-white border-4 appearance-none cursor-pointer z-10" ${t.isActive ? 'checked' : ''} onchange="window.toggleTabActive(event, '${t.id}', ${t.isActive})"/><label class="toggle-label block overflow-hidden h-5 rounded-full bg-gray-300 cursor-pointer"></label></div></div></div>`).join(''); }
+        window.switchGuyTab = (tab) => { const isWords = tab === 'words'; document.getElementById('btn-tab-words').className = isWords ? 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-blue-600 transition' : 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition'; document.getElementById('btn-tab-sentences').className = !isWords ? 'px-6 py-2 rounded-lg text-sm font-bold bg-white shadow-sm text-purple-600 transition' : 'px-6 py-2 rounded-lg text-sm font-bold text-gray-500 hover:text-gray-700 transition'; document.getElementById('guy-content-words').classList.toggle('hidden', !isWords); document.getElementById('guy-content-sentences').classList.toggle('hidden', isWords); };
+        window.saveWord = () => { const heb = document.getElementById('edit-hebrew').value.trim(); const eng = document.getElementById('edit-english').value.trim(); if(!heb||!eng) return showToast("מלא הכל", "bg-orange-500"); const id = editingWordId || ('w_' + Date.now()); set(ref(db, `emma_words/${id}`), { id, tabId: activeAdminTabId, hebrew: heb, english: eng }).then(() => { window.cancelWordEdit(); showToast("נשמר","bg-green-500"); }); };
+        window.editWord = (id) => { const w = window.emmaWords[id]; editingWordId = id; document.getElementById('edit-hebrew').value = w.hebrew; document.getElementById('edit-english').value = w.english; document.getElementById('btn-cancel-word').classList.remove('hidden'); document.getElementById('btn-save-word').innerText = "עדכן מילה"; document.getElementById('btn-save-word').className="flex-1 bg-blue-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-blue-600 transition"; };
+        window.cancelWordEdit = () => { editingWordId = null; document.getElementById('edit-hebrew').value = ""; document.getElementById('edit-english').value = ""; document.getElementById('btn-cancel-word').classList.add('hidden'); document.getElementById('btn-save-word').innerText = "שמור מילה"; document.getElementById('btn-save-word').className="flex-1 bg-green-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-green-600 transition"; };
+        window.deleteWord = (id) => { if(confirm("למחוק?")) remove(ref(db, `emma_words/${id}`)); };
+        function renderGuyWords() { const list = Object.values(window.emmaWords).filter(w=>w.tabId===activeAdminTabId).reverse(); document.getElementById('words-count').innerText = list.length; document.getElementById('guy-words-list').innerHTML = list.length===0?'<div class="col-span-full text-center text-gray-400 py-4">אין מילים</div>':list.map(w=>`<div class="flex items-center justify-between p-3 border rounded-xl bg-white shadow-sm"><div class="text-right flex-1"><div class="font-bold">${w.hebrew}</div><div class="text-sm text-blue-600 font-bold" dir="ltr">${w.english}</div></div><div class="flex gap-1"><button onclick="window.editWord('${w.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="window.deleteWord('${w.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button></div></div>`).join(''); }
         const builderBox = document.getElementById('sentence-builder-box');
-        builderBox.addEventListener('keydown', (e) => {
-            if (e.key === 'Backspace') { e.preventDefault(); currentSentenceBuilder.pop(); renderSentenceBuilderBox(); } 
-            else if (e.key.length === 1 && !/[a-zA-Zא-ת]/.test(e.key)) { e.preventDefault(); currentSentenceBuilder.push({ type: 'text', val: e.key }); renderSentenceBuilderBox(); } 
-            else if (e.key.length === 1) e.preventDefault();
-        });
-
-        window.addWordToBuilder = (id) => {
-            if(currentSentenceBuilder.length>0 && !(currentSentenceBuilder[currentSentenceBuilder.length-1].type==='text' && currentSentenceBuilder[currentSentenceBuilder.length-1].val.includes(' '))) currentSentenceBuilder.push({ type: 'text', val: ' ' });
-            currentSentenceBuilder.push({ type: 'word', id: id }); 
-            renderSentenceBuilderBox(); 
-            builderBox.focus();
-        };
-
-        function renderSentenceBuilderBox() {
-            builderBox.innerHTML = currentSentenceBuilder.map(t=>t.type==='word'?`<span class="word-token">${window.emmaWords[t.id]?window.emmaWords[t.id].english:'[נמחק]'}</span>`:`<span class="whitespace-pre font-bold text-gray-600">${t.val}</span>`).join('') + `<span class="animate-pulse w-[2px] h-6 bg-purple-500 inline-block align-middle ml-1"></span>`;
-        }
-
-        function renderBuilderVocab() {
-            const list = Object.values(window.emmaWords).filter(w=>w.tabId===activeAdminTabId);
-            document.getElementById('builder-empty-msg').classList.toggle('hidden', list.length>0);
-            document.getElementById('builder-vocab-list').innerHTML = list.map(w=>`<button onclick="window.addWordToBuilder('${w.id}')" class="bg-gray-50 hover:bg-purple-100 border border-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-bold transition shadow-sm">${w.hebrew} <span class="text-xs text-gray-400 font-normal ml-1">(${w.english})</span></button>`).join('');
-        }
-
-        window.editSentence = (id) => {
-            const s = window.emmaSentences[id]; 
-            editingSentenceId = id;
-            document.getElementById('sentence-hebrew-prompt').value = s.hebrewPrompt; 
-            currentSentenceBuilder = [...s.tokens]; 
-            renderSentenceBuilderBox();
-            document.getElementById('btn-cancel-sentence').classList.remove('hidden'); 
-            document.getElementById('btn-save-sentence').innerText = "עדכן משפט"; 
-            document.getElementById('btn-save-sentence').className="flex-1 bg-blue-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-blue-600 transition";
-        };
-
-        window.cancelSentenceEdit = () => { 
-            editingSentenceId = null; 
-            document.getElementById('sentence-hebrew-prompt').value = ""; 
-            currentSentenceBuilder = []; 
-            renderSentenceBuilderBox(); 
-            document.getElementById('btn-cancel-sentence').classList.add('hidden'); 
-            document.getElementById('btn-save-sentence').innerText = "שמור משפט"; 
-            document.getElementById('btn-save-sentence').className="flex-1 bg-purple-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-purple-600 transition"; 
-        };
-
-        window.saveSentence = () => {
-            const heb = document.getElementById('sentence-hebrew-prompt').value.trim();
-            if(!heb || currentSentenceBuilder.length===0) return showToast("מלא הכל","bg-orange-500");
-            const id = editingSentenceId || ('s_' + Date.now());
-            set(ref(db, `emma_sentences/${id}`), { id, tabId: activeAdminTabId, hebrewPrompt: heb, tokens: [...currentSentenceBuilder] }).then(()=>{window.cancelSentenceEdit(); showToast("נשמר","bg-green-500")});
-        };
-
-        window.deleteSentence = (id) => { 
-            if(confirm("למחוק?")) remove(ref(db, `emma_sentences/${id}`)); 
-        };
-
-        function renderGuySentences() {
-            const list = Object.values(window.emmaSentences).filter(s=>s.tabId===activeAdminTabId).reverse();
-            document.getElementById('sentences-count').innerText = list.length;
-            document.getElementById('guy-sentences-list').innerHTML = list.length===0?'<div class="text-center text-gray-400 py-4">אין משפטים</div>':list.map(s=>{
-                const eng = (s.tokens||[]).map(t=>t.type==='word'?(window.emmaWords[t.id]?window.emmaWords[t.id].english:'[נמחק]'):t.val).join('');
-                return `<div class="flex items-center justify-between p-4 border rounded-xl bg-white shadow-sm"><div class="text-right flex-1"><div class="font-bold">${s.hebrewPrompt}</div><div class="text-sm text-purple-600 font-bold mt-1 bg-purple-50 inline-block px-2 rounded" dir="ltr">${eng}</div></div><div class="flex gap-1"><button onclick="window.editSentence('${s.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="window.deleteSentence('${s.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button></div></div>`
-            }).join('');
-        }
+        builderBox.addEventListener('keydown', (e) => { if (e.key === 'Backspace') { e.preventDefault(); currentSentenceBuilder.pop(); renderSentenceBuilderBox(); } else if (e.key.length === 1 && !/[a-zA-Zא-ת]/.test(e.key)) { e.preventDefault(); currentSentenceBuilder.push({ type: 'text', val: e.key }); renderSentenceBuilderBox(); } else if (e.key.length === 1) e.preventDefault(); });
+        window.addWordToBuilder = (id) => { if(currentSentenceBuilder.length>0 && !(currentSentenceBuilder[currentSentenceBuilder.length-1].type==='text' && currentSentenceBuilder[currentSentenceBuilder.length-1].val.includes(' '))) currentSentenceBuilder.push({ type: 'text', val: ' ' }); currentSentenceBuilder.push({ type: 'word', id: id }); renderSentenceBuilderBox(); builderBox.focus(); };
+        function renderSentenceBuilderBox() { builderBox.innerHTML = currentSentenceBuilder.map(t=>t.type==='word'?`<span class="word-token">${window.emmaWords[t.id]?window.emmaWords[t.id].english:'[נמחק]'}</span>`:`<span class="whitespace-pre font-bold text-gray-600">${t.val}</span>`).join('') + `<span class="animate-pulse w-[2px] h-6 bg-purple-500 inline-block align-middle ml-1"></span>`; }
+        function renderBuilderVocab() { const list = Object.values(window.emmaWords).filter(w=>w.tabId===activeAdminTabId); document.getElementById('builder-empty-msg').classList.toggle('hidden', list.length>0); document.getElementById('builder-vocab-list').innerHTML = list.map(w=>`<button onclick="window.addWordToBuilder('${w.id}')" class="bg-gray-50 hover:bg-purple-100 border border-gray-200 text-gray-700 px-3 py-1.5 rounded-lg text-sm font-bold transition shadow-sm">${w.hebrew} <span class="text-xs text-gray-400 font-normal ml-1">(${w.english})</span></button>`).join(''); }
+        window.editSentence = (id) => { const s = window.emmaSentences[id]; editingSentenceId = id; document.getElementById('sentence-hebrew-prompt').value = s.hebrewPrompt; currentSentenceBuilder = [...s.tokens]; renderSentenceBuilderBox(); document.getElementById('btn-cancel-sentence').classList.remove('hidden'); document.getElementById('btn-save-sentence').innerText = "עדכן משפט"; document.getElementById('btn-save-sentence').className="flex-1 bg-blue-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-blue-600 transition"; };
+        window.cancelSentenceEdit = () => { editingSentenceId = null; document.getElementById('sentence-hebrew-prompt').value = ""; currentSentenceBuilder = []; renderSentenceBuilderBox(); document.getElementById('btn-cancel-sentence').classList.add('hidden'); document.getElementById('btn-save-sentence').innerText = "שמור משפט"; document.getElementById('btn-save-sentence').className="flex-1 bg-purple-500 text-white py-3 rounded-xl font-bold shadow-sm hover:bg-purple-600 transition"; };
+        window.saveSentence = () => { const heb = document.getElementById('sentence-hebrew-prompt').value.trim(); if(!heb || currentSentenceBuilder.length===0) return showToast("מלא הכל","bg-orange-500"); const id = editingSentenceId || ('s_' + Date.now()); set(ref(db, `emma_sentences/${id}`), { id, tabId: activeAdminTabId, hebrewPrompt: heb, tokens: [...currentSentenceBuilder] }).then(()=>{window.cancelSentenceEdit(); showToast("נשמר","bg-green-500")}); };
+        window.deleteSentence = (id) => { if(confirm("למחוק?")) remove(ref(db, `emma_sentences/${id}`)); };
+        function renderGuySentences() { const list = Object.values(window.emmaSentences).filter(s=>s.tabId===activeAdminTabId).reverse(); document.getElementById('sentences-count').innerText = list.length; document.getElementById('guy-sentences-list').innerHTML = list.length===0?'<div class="text-center text-gray-400 py-4">אין משפטים</div>':list.map(s=>{ const eng = (s.tokens||[]).map(t=>t.type==='word'?(window.emmaWords[t.id]?window.emmaWords[t.id].english:'[נמחק]'):t.val).join(''); return `<div class="flex items-center justify-between p-4 border rounded-xl bg-white shadow-sm"><div class="text-right flex-1"><div class="font-bold">${s.hebrewPrompt}</div><div class="text-sm text-purple-600 font-bold mt-1 bg-purple-50 inline-block px-2 rounded" dir="ltr">${eng}</div></div><div class="flex gap-1"><button onclick="window.editSentence('${s.id}')" class="text-gray-400 hover:text-blue-500 p-2"><i class="fas fa-pencil-alt"></i></button><button onclick="window.deleteSentence('${s.id}')" class="text-gray-400 hover:text-red-500 p-2"><i class="fas fa-trash"></i></button></div></div>` }).join(''); }
 
         // --- EMMA DASHBOARD ---
         function getActiveItems() {
@@ -686,6 +657,192 @@
             }
         }
 
+        // --- GLOBAL TIMER LOGIC ---
+        window.openTimerSetup = () => {
+            document.getElementById('timer-btn-state').classList.add('hidden');
+            document.getElementById('timer-setup-state').classList.remove('hidden');
+            document.getElementById('timer-running-state').classList.add('hidden');
+        };
+        window.closeTimerSetup = () => {
+            document.getElementById('timer-setup-state').classList.add('hidden');
+            document.getElementById('timer-btn-state').classList.remove('hidden');
+        };
+        window.startTimer = () => {
+            const m = parseInt(document.getElementById('timer-m').value) || 0;
+            const s = parseInt(document.getElementById('timer-s').value) || 0;
+            timerSecondsRemaining = (m * 60) + s;
+            if(timerSecondsRemaining <= 0) return;
+
+            isTimerPaused = false;
+            document.getElementById('timer-pause-btn').innerHTML = '<i class="fas fa-pause"></i>';
+            document.getElementById('global-timer-widget').classList.remove('pulse');
+            updateTimerDisplay();
+
+            document.getElementById('timer-setup-state').classList.add('hidden');
+            document.getElementById('timer-running-state').classList.remove('hidden');
+
+            if(timerInterval) clearInterval(timerInterval);
+            timerInterval = setInterval(() => {
+                if(!isTimerPaused) {
+                    timerSecondsRemaining--;
+                    updateTimerDisplay();
+                    if(timerSecondsRemaining <= 0) window.timerEnded();
+                }
+            }, 1000);
+        };
+        window.toggleTimerPause = () => {
+            isTimerPaused = !isTimerPaused;
+            document.getElementById('timer-pause-btn').innerHTML = isTimerPaused ? '<i class="fas fa-play"></i>' : '<i class="fas fa-pause"></i>';
+        };
+        window.stopTimer = () => {
+            if(timerInterval) clearInterval(timerInterval);
+            document.getElementById('timer-running-state').classList.add('hidden');
+            document.getElementById('timer-btn-state').classList.remove('hidden');
+            document.getElementById('global-timer-widget').classList.remove('pulse');
+        };
+        window.timerEnded = () => {
+            window.stopTimer();
+            document.getElementById('global-timer-widget').classList.add('pulse');
+            setTimeout(() => document.getElementById('global-timer-widget').classList.remove('pulse'), 5000);
+            
+            // Play Audio
+            initAudio();
+            if(window.emmaShop.selectedSound && window.emmaShop.selectedSound !== 'default') {
+                const rec = window.emmaShop.recordings.find(r => r.id === window.emmaShop.selectedSound);
+                if(rec && rec.audio) {
+                    const audio = new Audio(rec.audio);
+                    audio.play().catch(e => playTimerBeep());
+                } else playTimerBeep();
+            } else {
+                playTimerBeep();
+            }
+        };
+        function updateTimerDisplay() {
+            const m = Math.floor(timerSecondsRemaining / 60).toString().padStart(2, '0');
+            const s = (timerSecondsRemaining % 60).toString().padStart(2, '0');
+            document.getElementById('timer-display').innerText = `${m}:${s}`;
+        }
+
+        // --- SHOP & RECORDING LOGIC ---
+        window.openShopModal = () => {
+            updateShopUI();
+            document.getElementById('view-shop-modal').classList.remove('hidden');
+        };
+        window.closeShopModal = () => document.getElementById('view-shop-modal').classList.add('hidden');
+        
+        function updateShopUI() {
+            // Timer Item
+            const timerContainer = document.getElementById('shop-item-timer-status');
+            if(window.emmaShop.timerOwned) {
+                timerContainer.innerHTML = `<div class="bg-indigo-100 text-indigo-700 font-bold py-2 px-4 rounded-xl text-center"><i class="fas fa-check"></i> בבעלותך (הטיימר הופיע למעלה)</div>`;
+                document.getElementById('shop-item-recording-card').classList.remove('hidden');
+            } else {
+                timerContainer.innerHTML = `<button onclick="window.buyTimer()" class="w-full bg-indigo-500 hover:bg-indigo-600 text-white font-bold py-3 px-4 rounded-xl shadow transition">קני עכשיו (12 <i class="fas fa-star text-yellow-300"></i>)</button>`;
+                document.getElementById('shop-item-recording-card').classList.add('hidden');
+            }
+
+            // Upgrade Item
+            const upgradeContainer = document.getElementById('shop-item-upgrade-status');
+            if(window.emmaShop.upgradeOwned) {
+                upgradeContainer.innerHTML = `<div class="bg-yellow-100 text-yellow-700 font-bold py-2 px-4 rounded-xl text-center animate-pulse"><i class="fas fa-bolt"></i> השדרוג פעיל ויחול בתרגול הבא!</div>`;
+            } else {
+                upgradeContainer.innerHTML = `<button onclick="window.buyUpgrade()" class="w-full bg-yellow-400 hover:bg-yellow-500 text-white font-bold py-3 px-4 rounded-xl shadow transition text-shadow">קני עכשיו (5 <i class="fas fa-star text-yellow-100"></i>)</button>`;
+            }
+
+            // Custom Sounds Select
+            if(window.emmaShop.timerOwned) {
+                const select = document.getElementById('shop-active-sound-select');
+                select.innerHTML = `<option value="default">צליל צפצוף רגיל</option>` + 
+                    (window.emmaShop.recordings || []).map((r, i) => `<option value="${r.id}">הקלטה ${i+1}</option>`).join('');
+                select.value = window.emmaShop.selectedSound || 'default';
+            }
+        }
+
+        window.buyTimer = () => {
+            if (window.emmaTotalStars >= 12 && !window.emmaShop.timerOwned) {
+                set(ref(db, 'emma_stats/stars'), window.emmaTotalStars - 12);
+                set(ref(db, 'emma_shop/timerOwned'), true);
+                showToast("הטיימר נקנה בהצלחה! תוכלי לראות אותו למעלה.", "bg-green-500");
+            } else if (!window.emmaShop.timerOwned) showToast("אין מספיק כוכבים!", "bg-red-500");
+        };
+
+        window.buyUpgrade = () => {
+            if (window.emmaTotalStars >= 5 && !window.emmaShop.upgradeOwned) {
+                set(ref(db, 'emma_stats/stars'), window.emmaTotalStars - 5);
+                set(ref(db, 'emma_shop/upgradeOwned'), true);
+                showToast("שדרוג נרכש! בסיום התרגול הבא תקבלי בוסט כוכבים!", "bg-green-500");
+            } else if (!window.emmaShop.upgradeOwned) showToast("אין מספיק כוכבים!", "bg-red-500");
+        };
+
+        window.changeTimerSound = (val) => {
+            set(ref(db, 'emma_shop/selectedSound'), val);
+            showToast("צליל הטיימר עודכן!", "bg-green-500");
+        };
+
+        // Audio Recording
+        let mediaRecorder;
+        let audioChunks = [];
+        let currentAudioBase64 = null;
+
+        window.openRecordingModal = () => {
+            if(window.emmaTotalStars < 15) return showToast("צריך 15 כוכבים כדי להקליט חדש!", "bg-red-500");
+            currentAudioBase64 = null;
+            document.getElementById('recording-preview-area').classList.add('hidden');
+            document.getElementById('btn-start-record').classList.remove('hidden');
+            document.getElementById('btn-stop-record').classList.add('hidden');
+            document.getElementById('recording-indicator').classList.add('hidden');
+            document.getElementById('view-recording-modal').classList.remove('hidden');
+        };
+
+        window.closeRecordingModal = () => {
+            if(mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop();
+            document.getElementById('view-recording-modal').classList.add('hidden');
+        };
+
+        window.startRecording = async () => {
+            try {
+                const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                mediaRecorder = new MediaRecorder(stream);
+                audioChunks = [];
+                mediaRecorder.ondataavailable = e => { if(e.data.size > 0) audioChunks.push(e.data); };
+                mediaRecorder.onstop = () => {
+                    const blob = new Blob(audioChunks, { type: 'audio/webm' });
+                    const reader = new FileReader();
+                    reader.readAsDataURL(blob);
+                    reader.onloadend = () => {
+                        currentAudioBase64 = reader.result;
+                        document.getElementById('recording-indicator').classList.add('hidden');
+                        document.getElementById('btn-stop-record').classList.add('hidden');
+                        document.getElementById('recording-preview-area').classList.remove('hidden');
+                    };
+                };
+                mediaRecorder.start();
+                document.getElementById('btn-start-record').classList.add('hidden');
+                document.getElementById('btn-stop-record').classList.remove('hidden');
+                document.getElementById('recording-indicator').classList.remove('hidden');
+                
+                // Safety timeout 10 seconds max
+                setTimeout(() => window.stopRecording(), 10000);
+            } catch(e) {
+                showToast("לא ניתן לגשת למיקרופון, ודאי הרשאות בדפדפן.", "bg-red-500");
+            }
+        };
+
+        window.stopRecording = () => { if(mediaRecorder && mediaRecorder.state === "recording") mediaRecorder.stop(); };
+
+        window.playPreviewRecording = () => { if(currentAudioBase64) new Audio(currentAudioBase64).play(); };
+
+        window.saveAndBuyRecording = () => {
+            if(!currentAudioBase64 || window.emmaTotalStars < 15) return;
+            set(ref(db, 'emma_stats/stars'), window.emmaTotalStars - 15);
+            const id = 'rec_' + Date.now();
+            const newRecs = [...(window.emmaShop.recordings || []), {id, audio: currentAudioBase64, timestamp: Date.now()}];
+            set(ref(db, 'emma_shop/recordings'), newRecs);
+            set(ref(db, 'emma_shop/selectedSound'), id);
+            showToast("הקלטה נשמרה והוגדרה כצליל החדש!", "bg-green-500");
+            window.closeRecordingModal();
+        };
+
         // --- STARS LOGIC (Shared) ---
         function calculateStars(correct, total) {
             if (total === 0) return 0;
@@ -697,8 +854,17 @@
         }
 
         function triggerStarsModal(correct, total) {
-            const starsToGive = calculateStars(correct, total);
+            let starsToGive = calculateStars(correct, total);
+            let usedUpgrade = false;
             
+            // Check for upgrade
+            if (window.emmaShop?.upgradeOwned) {
+                const upgradeMap = {3: 10, 2: 9, 1: 5, 0: 3};
+                starsToGive = upgradeMap[starsToGive];
+                usedUpgrade = true;
+                set(ref(db, 'emma_shop/upgradeOwned'), false); // Consume
+            }
+
             if (total > 0 && starsToGive > 0) {
                 set(ref(db, 'emma_stats/stars'), window.emmaTotalStars + starsToGive);
             }
@@ -707,30 +873,43 @@
             document.getElementById('stars-total-num').innerText = total;
             
             const msg = document.getElementById('stars-message');
-            if(starsToGive === 3) msg.innerText = "מושלם! אלופה אמיתית!";
+            if(starsToGive >= 3) msg.innerText = "מושלם! אלופה אמיתית!";
             else if(starsToGive === 2) msg.innerText = "עבודה טובה! עוד קצת למושלם!";
             else if(starsToGive === 1) msg.innerText = "כל הכבוד על המאמץ!";
             else msg.innerText = "לא נורא, פעם הבאה יהיה טוב יותר!";
 
+            // Upgrade UI handling
+            const upgradeEl = document.getElementById('stars-upgrade-announcement');
+            const textEl = document.getElementById('stars-earned-text');
+            if(usedUpgrade) {
+                upgradeEl.classList.remove('hidden');
+                textEl.classList.remove('hidden');
+                textEl.innerText = `+${starsToGive} כוכבים!`;
+            } else {
+                upgradeEl.classList.add('hidden');
+                textEl.classList.add('hidden');
+            }
+
             window.showView('view-stars-modal');
 
+            // Set star animation classes
             for(let i=1; i<=3; i++) {
                 const s = document.getElementById(`star-${i}`);
                 s.className = `fas fa-star text-gray-200 star-anim ${i===2?'text-8xl relative -top-4':'text-6xl'}`;
             }
 
+            // Animate
+            const visualStars = Math.min(3, starsToGive);
             if (starsToGive > 0) {
                 setTimeout(() => { document.getElementById('star-1').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 400);
-                if (starsToGive > 1) setTimeout(() => { document.getElementById('star-2').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 800);
-                if (starsToGive > 2) setTimeout(() => { document.getElementById('star-3').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 1200);
+                if (visualStars > 1 || usedUpgrade) setTimeout(() => { document.getElementById('star-2').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 800);
+                if (visualStars > 2 || usedUpgrade) setTimeout(() => { document.getElementById('star-3').classList.add('show', 'text-yellow-400'); playCorrectSound(); }, 1200);
             } else {
                 setTimeout(() => playWrongSound(), 400);
             }
         }
 
-        window.closeStarsModal = () => {
-            window.showView('view-emma-dash');
-        };
+        window.closeStarsModal = () => { window.showView('view-emma-dash'); };
 
         // --- TYPING PRACTICE (SRS) ---
         window.startTypingPractice = (mode) => {
@@ -768,11 +947,12 @@
             if(practiceQueue.length === 0) return window.exitPracticeAndShowStars();
             
             currentQuestionObj = practiceQueue.shift(); 
+            attemptsOnCurrentWord = 0; // reset attempts for this new word
             
             document.getElementById('practice-q').innerText = currentQuestionObj.q;
             const input = document.getElementById('practice-input');
             input.value = "";
-            input.className = "w-full p-4 md:p-6 border-4 border-gray-100 rounded-2xl text-center text-2xl md:text-3xl mb-6 focus:outline-none focus:border-pink-400 transition text-gray-800 font-bold";
+            input.className = "w-full p-4 md:p-6 border-4 border-gray-100 rounded-2xl text-center text-2xl md:text-3xl mb-6 focus:outline-none focus:border-red-400 transition text-gray-800 font-bold";
             document.getElementById('btn-check-typing').disabled = false;
             document.getElementById('btn-check-typing').className = "w-full bg-green-500 text-white py-5 rounded-2xl font-black text-2xl shadow-lg active:scale-95 transition hover:bg-green-600 cursor-pointer";
             
@@ -796,27 +976,42 @@
             const isCorrect = (normEmma === normExpected);
             
             sessionStats.total++;
+            attemptsOnCurrentWord++;
             
             if (isCorrect) {
                 sessionStats.correct++;
                 inputField.classList.add('border-green-400', 'bg-green-50', 'text-green-700');
                 playCorrectSound();
-                const targetIndex = Math.min(50, practiceQueue.length);
-                practiceQueue.splice(targetIndex, 0, currentQuestionObj);
+                
+                // SRS Logic
+                if (attemptsOnCurrentWord > 1) {
+                    practiceQueue.splice(Math.min(5, practiceQueue.length), 0, currentQuestionObj);
+                } else {
+                    practiceQueue.splice(Math.min(50, practiceQueue.length), 0, currentQuestionObj);
+                }
+                
+                updateTypingStatsUI();
+
+                setTimeout(() => {
+                    inputField.classList.remove('border-green-400', 'bg-green-50', 'text-green-700');
+                    isCheckingAction = false;
+                    loadNextTypingQuestion();
+                }, 1200);
             } else {
+                // Incorrect: Do NOT show answer. Clear and let try again.
                 inputField.classList.add('border-red-400', 'bg-red-50', 'text-red-700');
-                inputField.value = currentQuestionObj.expected; 
                 playWrongSound();
-                const targetIndex = Math.min(10, practiceQueue.length);
-                practiceQueue.splice(targetIndex, 0, currentQuestionObj);
+                updateTypingStatsUI();
+
+                setTimeout(() => {
+                    inputField.classList.remove('border-red-400', 'bg-red-50', 'text-red-700');
+                    inputField.value = ""; // Clear for retry
+                    isCheckingAction = false;
+                    document.getElementById('btn-check-typing').disabled = false;
+                    document.getElementById('btn-check-typing').classList.replace('cursor-not-allowed', 'cursor-pointer');
+                    inputField.focus();
+                }, 1000);
             }
-
-            updateTypingStatsUI();
-
-            setTimeout(() => {
-                isCheckingAction = false;
-                loadNextTypingQuestion();
-            }, 1200);
         };
 
         document.getElementById('practice-input').addEventListener('keypress', (e) => {
@@ -828,8 +1023,25 @@
             triggerStarsModal(sessionStats.correct, sessionStats.total);
         };
 
+
         // --- MATCH GAME ---
-        window.startMatchGame = (mode) => {
+        window.openMatchSetup = (mode) => {
+            currentMatchMode = mode;
+            document.getElementById('match-count-input').value = "5"; // default
+            document.getElementById('view-match-setup').classList.remove('hidden');
+        };
+
+        window.closeMatchSetup = () => {
+            document.getElementById('view-match-setup').classList.add('hidden');
+        };
+
+        window.confirmMatchGame = () => {
+            const count = parseInt(document.getElementById('match-count-input').value) || 5;
+            window.closeMatchSetup();
+            window.startMatchGame(currentMatchMode, Math.max(2, count));
+        };
+
+        window.startMatchGame = (mode, count) => {
             initAudio();
             const { activeWords, activeSentences } = getActiveItems();
             let pool = [];
@@ -845,8 +1057,11 @@
             sessionStats = { correct: 0, total: 0 };
             updateMatchStatsUI();
             
-            const rightItems = shuffleArray([...pool]);
-            const leftItems = shuffleArray([...pool]);
+            // Limit by chosen count
+            const selectedItems = shuffleArray([...pool]).slice(0, count);
+            
+            const rightItems = shuffleArray([...selectedItems]);
+            const leftItems = shuffleArray([...selectedItems]);
 
             matchConnections = [];
             currentDrawing = null;
@@ -1049,10 +1264,8 @@
                     showToast("מושלם! הלוח הושלם!", "bg-green-500");
                     setTimeout(() => {
                         isCheckingAction = false;
-                        const currentTitle = document.getElementById('match-game-title').innerText;
-                        if(currentTitle.includes('מילים')) window.startMatchGame('words');
-                        else if(currentTitle.includes('משפטים')) window.startMatchGame('sentences');
-                        else window.startMatchGame('mixed');
+                        // Start again dynamically
+                        window.startMatchGame(currentMatchMode, totalNodes);
                     }, 2000);
                     return; 
                 } else {
